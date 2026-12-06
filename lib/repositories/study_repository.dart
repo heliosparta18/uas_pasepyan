@@ -2,64 +2,113 @@ import '../data/database_helper.dart';
 import '../models/course.dart';
 import '../models/task_item.dart';
 
+/// Custom exception ketika mata kuliah yang masih memiliki tugas akan dihapus.
 class CourseHasTasksException implements Exception {
+  final int courseId;
   final int taskCount;
-  CourseHasTasksException(this.taskCount);
+  final String message;
+
+  CourseHasTasksException({
+    required this.courseId,
+    required this.taskCount,
+    String? message,
+  }) : message = message ??
+            'Mata kuliah tidak dapat dihapus karena masih memiliki $taskCount tugas terkait.';
 
   @override
-  String toString() =>
-      'Mata kuliah tidak dapat dihapus karena masih memiliki $taskCount tugas terkait.';
+  String toString() => message;
 }
 
+/// Kontrak abstrak lapisan data agar ViewModel mudah diuji (mock/fake) pada unit test.
 abstract class StudyRepository {
-  Future<List<Course>> getCourses();
-  Future<int> addCourse(Course course);
-  Future<void> updateCourse(Course course);
-  Future<void> deleteCourse(int courseId);
+  // Courses
+  Future<List<Course>> getAllCourses();
+  Future<Course?> getCourseById(int id);
+  Future<int> createCourse(Course course);
+  Future<int> updateCourse(Course course);
+  Future<void> deleteCourse(int id);
+  Future<int> countTasksByCourse(int courseId);
 
-  Future<List<TaskItem>> getTasks({
+  // Tasks
+  Future<List<TaskItem>> getAllTasks();
+  Future<List<TaskItem>> getFilteredTasks({
     int? courseId,
     TaskStatus? status,
     String? searchQuery,
   });
-  Future<int> addTask(TaskItem task);
-  Future<void> updateTask(TaskItem task);
-  Future<void> deleteTask(int taskId);
+  Future<TaskItem?> getTaskById(int id);
+  Future<int> createTask(TaskItem task);
+  Future<int> updateTask(TaskItem task);
+  Future<int> deleteTask(int id);
 }
 
+/// Implementasi konkret StudyRepository menggunakan SQLite melalui DatabaseHelper.
 class SqliteStudyRepository implements StudyRepository {
   final DatabaseHelper _dbHelper;
 
   SqliteStudyRepository({DatabaseHelper? dbHelper})
       : _dbHelper = dbHelper ?? DatabaseHelper.instance;
 
-  @override
-  Future<List<Course>> getCourses() => _dbHelper.getAllCourses();
+  // ===========================================================================
+  // COURSES
+  // ===========================================================================
 
   @override
-  Future<int> addCourse(Course course) => _dbHelper.insertCourse(course);
-
-  @override
-  Future<void> updateCourse(Course course) async {
-    await _dbHelper.updateCourse(course);
+  Future<List<Course>> getAllCourses() {
+    return _dbHelper.getAllCourses();
   }
 
   @override
-  Future<void> deleteCourse(int courseId) async {
-    final relatedCount = await _dbHelper.countTasksByCourse(courseId);
-    if (relatedCount > 0) {
-      throw CourseHasTasksException(relatedCount);
+  Future<Course?> getCourseById(int id) {
+    return _dbHelper.getCourseById(id);
+  }
+
+  @override
+  Future<int> createCourse(Course course) {
+    return _dbHelper.insertCourse(course);
+  }
+
+  @override
+  Future<int> updateCourse(Course course) {
+    if (course.id == null) {
+      throw ArgumentError('ID mata kuliah wajib ada saat memperbarui data.');
     }
-    await _dbHelper.deleteCourse(courseId);
+    return _dbHelper.updateCourse(course);
   }
 
   @override
-  Future<List<TaskItem>> getTasks({
+  Future<void> deleteCourse(int id) async {
+    final taskCount = await _dbHelper.countTasksByCourse(id);
+    if (taskCount > 0) {
+      throw CourseHasTasksException(
+        courseId: id,
+        taskCount: taskCount,
+      );
+    }
+    await _dbHelper.deleteCourse(id);
+  }
+
+  @override
+  Future<int> countTasksByCourse(int courseId) {
+    return _dbHelper.countTasksByCourse(courseId);
+  }
+
+  // ===========================================================================
+  // TASKS
+  // ===========================================================================
+
+  @override
+  Future<List<TaskItem>> getAllTasks() {
+    return _dbHelper.getAllTasks();
+  }
+
+  @override
+  Future<List<TaskItem>> getFilteredTasks({
     int? courseId,
     TaskStatus? status,
     String? searchQuery,
   }) {
-    return _dbHelper.getTasks(
+    return _dbHelper.getFilteredTasks(
       courseId: courseId,
       status: status,
       searchQuery: searchQuery,
@@ -67,15 +116,25 @@ class SqliteStudyRepository implements StudyRepository {
   }
 
   @override
-  Future<int> addTask(TaskItem task) => _dbHelper.insertTask(task);
-
-  @override
-  Future<void> updateTask(TaskItem task) async {
-    await _dbHelper.updateTask(task);
+  Future<TaskItem?> getTaskById(int id) {
+    return _dbHelper.getTaskById(id);
   }
 
   @override
-  Future<void> deleteTask(int taskId) async {
-    await _dbHelper.deleteTask(taskId);
+  Future<int> createTask(TaskItem task) {
+    return _dbHelper.insertTask(task);
+  }
+
+  @override
+  Future<int> updateTask(TaskItem task) {
+    if (task.id == null) {
+      throw ArgumentError('ID tugas wajib ada saat memperbarui data.');
+    }
+    return _dbHelper.updateTask(task);
+  }
+
+  @override
+  Future<int> deleteTask(int id) {
+    return _dbHelper.deleteTask(id);
   }
 }

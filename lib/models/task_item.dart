@@ -1,17 +1,20 @@
 enum TaskStatus {
-  todo('todo', 'Belum Mulai'),
-  inProgress('in_progress', 'Dikerjakan'),
-  done('done', 'Selesai');
+  pending,
+  completed;
 
-  final String dbValue;
-  final String label;
+  String get label {
+    switch (this) {
+      case TaskStatus.pending:
+        return 'Aktif';
+      case TaskStatus.completed:
+        return 'Selesai';
+    }
+  }
 
-  const TaskStatus(this.dbValue, this.label);
-
-  static TaskStatus fromDb(String value) {
+  static TaskStatus fromString(String value) {
     return TaskStatus.values.firstWhere(
-      (s) => s.dbValue == value,
-      orElse: () => TaskStatus.todo,
+      (e) => e.name == value,
+      orElse: () => TaskStatus.pending,
     );
   }
 }
@@ -19,55 +22,61 @@ enum TaskStatus {
 class TaskItem {
   final int? id;
   final int courseId;
-  final String? courseName;
-  final String? courseCode;
+
   final String title;
-  final String description;
+  final String? description;
   final DateTime dueDate;
   final TaskStatus status;
   final DateTime createdAt;
 
+  // Opsional: menampung hasil query JOIN dari tabel courses untuk kebutuhan UI
+  final String? courseCode;
+  final String? courseName;
+
   const TaskItem({
     this.id,
     required this.courseId,
-    this.courseName,
-    this.courseCode,
+
     required this.title,
-    this.description = '',
+    this.description,
     required this.dueDate,
-    this.status = TaskStatus.todo,
+    this.status = TaskStatus.pending,
     required this.createdAt,
+    this.courseCode,
+    this.courseName,
   });
 
-  /// Aturan bisnis: tugas dianggap terlambat jika belum selesai
-  /// dan tenggat waktunya sudah melewati waktu acuan [now].
-  bool isOverdue([DateTime? now]) {
-    if (status == TaskStatus.done) return false;
-    final reference = now ?? DateTime.now();
-    return dueDate.isBefore(reference);
+  /// Aturan bisnis: bernilai true hanya jika status bukan completed
+  /// dan waktu sekarang sudah melewati dueDate.
+  bool isOverdue([DateTime? referenceTime]) {
+    if (status == TaskStatus.completed) return false;
+    final now = referenceTime ?? DateTime.now();
+    return now.isAfter(dueDate);
   }
 
   TaskItem copyWith({
     int? id,
     int? courseId,
-    String? courseName,
-    String? courseCode,
+
     String? title,
     String? description,
     DateTime? dueDate,
     TaskStatus? status,
     DateTime? createdAt,
+    String? courseCode,
+    String? courseName,
   }) {
     return TaskItem(
       id: id ?? this.id,
       courseId: courseId ?? this.courseId,
-      courseName: courseName ?? this.courseName,
-      courseCode: courseCode ?? this.courseCode,
+
       title: title ?? this.title,
       description: description ?? this.description,
       dueDate: dueDate ?? this.dueDate,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      courseCode: courseCode ?? this.courseCode,
+      courseName: courseName ?? this.courseName,
     );
   }
 
@@ -78,7 +87,7 @@ class TaskItem {
       'title': title,
       'description': description,
       'due_date': dueDate.toIso8601String(),
-      'status': status.dbValue,
+      'status': status.name,
       'created_at': createdAt.toIso8601String(),
     };
   }
@@ -87,13 +96,14 @@ class TaskItem {
     return TaskItem(
       id: map['id'] as int?,
       courseId: map['course_id'] as int,
-      courseName: map['course_name'] as String?,
-      courseCode: map['course_code'] as String?,
+      
       title: map['title'] as String,
-      description: (map['description'] as String?) ?? '',
+      description: map['description'] as String?,
       dueDate: DateTime.parse(map['due_date'] as String),
-      status: TaskStatus.fromDb(map['status'] as String),
+      status: TaskStatus.fromString(map['status'] as String? ?? 'pending'),
       createdAt: DateTime.parse(map['created_at'] as String),
+      courseCode: map['course_code'] as String?,
+      courseName: map['course_name'] as String?,
     );
   }
 }
