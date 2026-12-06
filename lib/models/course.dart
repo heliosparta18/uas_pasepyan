@@ -44,7 +44,7 @@ class Course {
       id: map['id'] as int?,
       code: map['code'] as String,
       name: map['name'] as String,
-      lecturer: (map['lecturer'] as String?) ?? '',
+      lecturer: map['lecturer'] as String? ?? '',
       createdAt: DateTime.parse(map['created_at'] as String),
     );
   }
