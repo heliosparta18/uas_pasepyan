@@ -31,6 +31,8 @@ class TaskViewModel extends ChangeNotifier {
   int? _selectedCourseId;
   TaskStatus? _selectedStatus;
   String _searchQuery = '';
+  int _loadRequest = 0;
+  bool _disposed = false;
 
   ViewState get state => _state;
   List<TaskItem> get tasks => List.unmodifiable(_tasks);
@@ -49,13 +51,15 @@ class TaskViewModel extends ChangeNotifier {
     final now = DateTime.now();
     var done = 0;
     var overdue = 0;
+
     for (final task in _allTasks) {
-      if (task.status == TaskStatus.done) {
+      if (task.status == TaskStatus.completed) {
         done++;
       } else if (task.isOverdue(now)) {
         overdue++;
       }
     }
+
     return TaskSummary(
       total: _allTasks.length,
       active: _allTasks.length - done,
@@ -65,26 +69,35 @@ class TaskViewModel extends ChangeNotifier {
   }
 
   Future<void> loadTasks() async {
+    if (_disposed) return;
+
+    final request = ++_loadRequest;
     _state = ViewState.loading;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final results = await Future.wait([
-        _repository.getTasks(),
-        _repository.getTasks(
+        _repository.getAllTasks(),
+        _repository.getFilteredTasks(
           courseId: _selectedCourseId,
           status: _selectedStatus,
           searchQuery: _searchQuery,
         ),
       ]);
+
+      if (_disposed || request != _loadRequest) return;
+
       _allTasks = results[0];
       _tasks = results[1];
       _state = _tasks.isEmpty ? ViewState.empty : ViewState.loaded;
     } catch (e) {
+      if (_disposed || request != _loadRequest) return;
+
       _errorMessage = 'Gagal memuat daftar tugas: $e';
       _state = ViewState.error;
     }
+
     notifyListeners();
   }
 
@@ -99,7 +112,7 @@ class TaskViewModel extends ChangeNotifier {
   }
 
   Future<void> setSearchQuery(String query) async {
-    _searchQuery = query;
+    _searchQuery = query.trim();
     await loadTasks();
   }
 
@@ -107,6 +120,7 @@ class TaskViewModel extends ChangeNotifier {
     _selectedCourseId = null;
     _selectedStatus = null;
     _searchQuery = '';
+
     await loadTasks();
   }
 
@@ -119,13 +133,14 @@ class TaskViewModel extends ChangeNotifier {
     required TaskStatus status,
   }) async {
     final trimmedTitle = title.trim();
+
     if (trimmedTitle.isEmpty) {
       return 'Judul tugas wajib diisi.';
     }
 
     try {
       if (id == null) {
-        await _repository.addTask(
+        await _repository.createTask(
           TaskItem(
             courseId: courseId,
             title: trimmedTitle,
@@ -136,8 +151,13 @@ class TaskViewModel extends ChangeNotifier {
           ),
         );
       } else {
-        final existing = _allTasks.firstWhere((t) => t.id == id);
-        await _repository.updateTask(
+        final existing = await _repository.getTaskById(id);
+
+        if (existing == null) {
+          return 'Tugas tidak ditemukan.';
+        }
+
+        final updated = await _repository.updateTask(
           existing.copyWith(
             courseId: courseId,
             title: trimmedTitle,
@@ -146,7 +166,12 @@ class TaskViewModel extends ChangeNotifier {
             status: status,
           ),
         );
+
+        if (updated == 0) {
+          return 'Tugas tidak ditemukan.';
+        }
       }
+
       await loadTasks();
       return null;
     } catch (e) {
@@ -156,7 +181,26 @@ class TaskViewModel extends ChangeNotifier {
 
   Future<String?> updateTaskStatus(TaskItem task, TaskStatus newStatus) async {
     try {
-      await _repository.updateTask(task.copyWith(status: newStatus));
+      final id = task.id;
+
+      if (id == null) {
+        return 'ID tugas tidak ditemukan.';
+      }
+
+      final existing = await _repository.getTaskById(id);
+
+      if (existing == null) {
+        return 'Tugas tidak ditemukan.';
+      }
+
+      final updated = await _repository.updateTask(
+        existing.copyWith(status: newStatus),
+      );
+
+      if (updated == 0) {
+        return 'Tugas tidak ditemukan.';
+      }
+
       await loadTasks();
       return null;
     } catch (e) {
@@ -166,11 +210,22 @@ class TaskViewModel extends ChangeNotifier {
 
   Future<String?> deleteTask(int taskId) async {
     try {
-      await _repository.deleteTask(taskId);
+      final deleted = await _repository.deleteTask(taskId);
+
+      if (deleted == 0) {
+        return 'Tugas tidak ditemukan.';
+      }
+
       await loadTasks();
       return null;
     } catch (e) {
       return 'Gagal menghapus tugas: $e';
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

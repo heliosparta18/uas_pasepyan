@@ -28,26 +28,25 @@ Aplikasi menggunakan pola **MVVM** dengan pemisahan tanggung jawab:
 
 ### Alur Data (Contoh: Menekan Tombol "Simpan Tugas")
 
+```mermaid
+flowchart TD
+    A["TaskFormSheet (View)"] --> B["TaskViewModel.saveTask()"]
+    B --> C{"Judul tugas valid?"}
+    C -->|Tidak| D["Tampilkan pesan kesalahan"]
+    C -->|Ya| E["SqliteStudyRepository.createTask()"]
+    E --> F["DatabaseHelper.insertTask()"]
+    F --> G["SQLite Database"]
+    G --> H["TaskViewModel.loadTasks()"]
+    H --> I["Memuat daftar dan ringkasan tugas"]
+    I --> J["notifyListeners()"]
+    J --> K["TasksScreen dan SummaryBar diperbarui"]
 ```
-[TaskFormSheet (View)]
-   │  Pengguna menekan "Simpan Tugas" (validasi form lulus)
-   ▼
-[TaskViewModel.saveTask()]
-   │  Meneruskan objek TaskItem baru ke repository
-   ▼
-[SqliteStudyRepository.addTask()]
-   │  Memanggil lapisan database
-   ▼
-[DatabaseHelper.insertTask()]
-   │  INSERT INTO tasks (...) VALUES (...)
-   ▼
-[TaskViewModel.loadTasks()]
-   │  Mengambil ulang daftar & ringkasan terbaru dari SQLite
-   │  Memanggil notifyListeners()
-   ▼
-[TasksScreen (View)]
-      Consumer/watch membangun ulang daftar & SummaryBar
-```
+
+Ketika pengguna menekan tombol Simpan Tugas, data dari form diteruskan ke `TaskViewModel` untuk divalidasi. Jika judul tugas kosong, sistem akan menampilkan pesan kesalahan.
+
+Jika data valid, ViewModel meneruskan data ke Repository untuk disimpan ke database SQLite. Setelah proses penyimpanan berhasil, `loadTasks()` akan memuat ulang data menggunakan `getAllTasks()` dan `getFilteredTasks()`.
+
+Ringkasan tugas dihitung berdasarkan seluruh data, sehingga jumlah tugas tetap sesuai meskipun filter atau pencarian sedang digunakan. Selanjutnya, `notifyListeners()` memberi tahu Provider agar tampilan daftar tugas dan `SummaryBar` diperbarui.
 
 ## Skema Tabel SQLite & Relasi
 
