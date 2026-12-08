@@ -131,8 +131,8 @@ class TaskViewModel extends ChangeNotifier {
     required String description,
     required DateTime dueDate,
     required TaskStatus status,
-    TaskType taskType = TaskType.tugas,
-    int weightPercent = 10,
+    TaskType taskType = TaskType.tugasMandiri,
+    double weightPercent = 10.0,
     int gradedCount = 0,
     int totalStudents = 30,
   }) async {

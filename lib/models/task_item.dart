@@ -20,19 +20,22 @@ enum TaskStatus {
 }
 
 enum TaskType {
-  tugas('Tugas'),
+  tugasMandiri('Tugas Mandiri'),
+  tugasKelompok('Tugas Kelompok / PBL'),
   kuis('Kuis'),
+  praktikum('Praktikum'),
   uts('UTS'),
-  uas('UAS'),
-  proyek('Proyek');
+  uas('UAS');
 
   final String label;
   const TaskType(this.label);
 
   static TaskType fromString(String value) {
+    if (value == 'tugas') return TaskType.tugasMandiri;
+    if (value == 'proyek') return TaskType.tugasKelompok;
     return TaskType.values.firstWhere(
       (e) => e.name == value,
-      orElse: () => TaskType.tugas,
+      orElse: () => TaskType.tugasMandiri,
     );
   }
 }
@@ -46,7 +49,7 @@ class TaskItem {
   final DateTime dueDate;
   final TaskStatus status;
   final TaskType taskType;
-  final int weightPercent;
+  final double weightPercent;
   final int gradedCount;
   final int totalStudents;
   final DateTime createdAt;
@@ -63,8 +66,8 @@ class TaskItem {
     this.description,
     required this.dueDate,
     this.status = TaskStatus.pending,
-    this.taskType = TaskType.tugas,
-    this.weightPercent = 10,
+    this.taskType = TaskType.tugasMandiri,
+    this.weightPercent = 10.0,
     this.gradedCount = 0,
     this.totalStudents = 30,
     required this.createdAt,
@@ -81,6 +84,9 @@ class TaskItem {
     return now.isAfter(dueDate);
   }
 
+  bool get needsGrading =>
+      status != TaskStatus.completed || gradedCount < totalStudents;
+
   TaskItem copyWith({
     int? id,
     int? courseId,
@@ -89,7 +95,7 @@ class TaskItem {
     DateTime? dueDate,
     TaskStatus? status,
     TaskType? taskType,
-    int? weightPercent,
+    double? weightPercent,
     int? gradedCount,
     int? totalStudents,
     DateTime? createdAt,
@@ -132,6 +138,7 @@ class TaskItem {
   }
 
   factory TaskItem.fromMap(Map<String, dynamic> map) {
+    final rawWeight = map['weight_percent'];
     return TaskItem(
       id: map['id'] as int?,
       courseId: map['course_id'] as int,
@@ -139,8 +146,9 @@ class TaskItem {
       description: map['description'] as String?,
       dueDate: DateTime.parse(map['due_date'] as String),
       status: TaskStatus.fromString(map['status'] as String? ?? 'pending'),
-      taskType: TaskType.fromString(map['task_type'] as String? ?? 'tugas'),
-      weightPercent: map['weight_percent'] as int? ?? 10,
+      taskType:
+          TaskType.fromString(map['task_type'] as String? ?? 'tugasMandiri'),
+      weightPercent: rawWeight is num ? rawWeight.toDouble() : 10.0,
       gradedCount: map['graded_count'] as int? ?? 0,
       totalStudents: map['total_students'] as int? ?? 30,
       createdAt: DateTime.parse(map['created_at'] as String),

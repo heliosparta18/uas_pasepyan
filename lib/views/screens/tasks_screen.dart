@@ -76,12 +76,40 @@ class _TasksScreenState extends State<TasksScreen> {
     await context.read<TaskViewModel>().updateTaskStatus(task, nextStatus);
   }
 
+  String _todayNameId(int weekday) {
+    const names = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    return names[(weekday - 1).clamp(0, 6)];
+  }
+
   @override
   Widget build(BuildContext context) {
     final taskVm = context.watch<TaskViewModel>();
     final courses = context.watch<CourseViewModel>().courses;
     final summary = taskVm.summary;
     final progress = summary.total == 0 ? 0.0 : summary.done / summary.total;
+
+    final needsGradingCount =
+        taskVm.tasks.where((t) => t.needsGrading).length;
+    final todayName = _todayNameId(DateTime.now().weekday);
+    final todayCourses =
+        courses.where((c) => c.hari == todayName).toList();
+    final upcomingTasks = taskVm.tasks
+        .where(
+          (t) =>
+              t.status == TaskStatus.pending &&
+              t.dueDate.isAfter(DateTime.now()),
+        )
+        .toList();
+    final nearestDeadline =
+        upcomingTasks.isNotEmpty ? upcomingTasks.first : null;
 
     final visibleTasks = _overdueOnly
         ? taskVm.tasks.where((t) => t.isOverdue()).toList()
@@ -98,12 +126,20 @@ class _TasksScreenState extends State<TasksScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _FloatingHeaderPill(
-                    title: 'Penugasan Kuliah',
+                    title: 'Portal Dosen',
                     subtitle:
-                        '${summary.done}/${summary.total} Tugas Selesai Dinilai',
+                        '${summary.done}/${summary.total} Tugas Selesai Dinilai • ${courses.length} MK • $needsGradingCount Perlu Dinilai',
                     progress: progress,
                   ),
-                  const SizedBox(height: 12),
+                  if (todayCourses.isNotEmpty || nearestDeadline != null) ...[
+                    const SizedBox(height: 8),
+                    _HighlightStrip(
+                      todayName: todayName,
+                      todayCourses: todayCourses,
+                      nearestDeadline: nearestDeadline,
+                    ),
+                  ],
+                  const SizedBox(height: 10),
                   SummaryBar(
                     summary: summary,
                     selectedStatus: taskVm.selectedStatus,
@@ -378,6 +414,83 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 }
 
+class _HighlightStrip extends StatelessWidget {
+  final String todayName;
+  final List<Course> todayCourses;
+  final TaskItem? nearestDeadline;
+
+  const _HighlightStrip({
+    required this.todayName,
+    required this.todayCourses,
+    required this.nearestDeadline,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          if (todayCourses.isNotEmpty)
+            ...todayCourses.map(
+              (c) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: LiquidGlassContainer(
+                  borderRadius: 14,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.today_outlined,
+                        size: 15,
+                        color: Color(0xFF7DD3FC),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$todayName: ${c.code} (${c.scheduleLabel})',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (nearestDeadline != null)
+            LiquidGlassContainer(
+              borderRadius: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.event_available_outlined,
+                    size: 15,
+                    color: Color(0xFFFDE68A),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Terdekat: ${nearestDeadline!.title} (${formatDateTimeId(nearestDeadline!.dueDate)})',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FloatingHeaderPill extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -410,31 +523,27 @@ class _FloatingHeaderPill extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.88),
-                      ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.88),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 6,
+                    backgroundColor: Colors.white.withValues(alpha: 0.20),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      Color(0xFF86EFAC),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 6,
-                          backgroundColor: Colors.white.withValues(alpha: 0.20),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFF86EFAC),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -655,7 +764,9 @@ class _TaskCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               _MetaChip(label: task.taskType.label),
-              _MetaChip(label: 'Bobot ${task.weightPercent}%'),
+              _MetaChip(
+                label: 'Bobot ${task.weightPercent.toStringAsFixed(0)}%',
+              ),
               _MetaChip(
                 label: 'Dinilai ${task.gradedCount}/${task.totalStudents} Mhs',
               ),

@@ -10,11 +10,13 @@ import 'liquid_glass.dart';
 class TaskFormSheet extends StatefulWidget {
   final List<Course> courses;
   final TaskItem? initialTask;
+  final int? preselectedCourseId;
 
   const TaskFormSheet({
     super.key,
     required this.courses,
     this.initialTask,
+    this.preselectedCourseId,
   });
 
   @override
@@ -45,14 +47,17 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
     final task = widget.initialTask;
     _titleController = TextEditingController(text: task?.title ?? '');
     _descController = TextEditingController(text: task?.description ?? '');
-    _weightController =
-        TextEditingController(text: '${task?.weightPercent ?? 15}');
+    _weightController = TextEditingController(
+      text: (task?.weightPercent ?? 15.0).toStringAsFixed(0),
+    );
     _gradedController =
         TextEditingController(text: '${task?.gradedCount ?? 0}');
     _totalStudentsController =
         TextEditingController(text: '${task?.totalStudents ?? 30}');
 
-    _selectedCourseId = task?.courseId ?? widget.courses.first.id!;
+    _selectedCourseId = task?.courseId ??
+        widget.preselectedCourseId ??
+        widget.courses.first.id!;
     _selectedDueDate = task?.dueDate ??
         DateTime.now().add(const Duration(days: 3)).copyWith(
               hour: 23,
@@ -61,7 +66,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               millisecond: 0,
             );
     _selectedStatus = task?.status ?? TaskStatus.pending;
-    _selectedType = task?.taskType ?? TaskType.tugas;
+    _selectedType = task?.taskType ?? TaskType.tugasMandiri;
   }
 
   @override
@@ -72,6 +77,17 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
     _gradedController.dispose();
     _totalStudentsController.dispose();
     super.dispose();
+  }
+
+  double _projectedTotalWeight(List<TaskItem> allTasks) {
+    final currentWeight = double.tryParse(_weightController.text.trim()) ?? 0.0;
+    var sum = 0.0;
+    for (final t in allTasks) {
+      if (t.courseId == _selectedCourseId && t.id != widget.initialTask?.id) {
+        sum += t.weightPercent;
+      }
+    }
+    return sum + currentWeight;
   }
 
   Future<void> _pickDueDate() async {
@@ -108,7 +124,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
       _submitError = null;
     });
 
-    final weight = int.tryParse(_weightController.text.trim()) ?? 10;
+    final weight =
+        (double.tryParse(_weightController.text.trim()) ?? 10.0).clamp(0.0, 100.0);
     final totalStudents =
         (int.tryParse(_totalStudentsController.text.trim()) ?? 30).clamp(1, 500);
     final gradedCount =
@@ -122,7 +139,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           dueDate: _selectedDueDate,
           status: _selectedStatus,
           taskType: _selectedType,
-          weightPercent: weight.clamp(0, 100),
+          weightPercent: weight,
           gradedCount: gradedCount,
           totalStudents: totalStudents,
         );
@@ -143,6 +160,9 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final allTasks = context.watch<TaskViewModel>().tasks;
+    final projectedWeight = _projectedTotalWeight(allTasks);
+    final weightMismatch = (projectedWeight - 100.0).abs() > 0.1;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
@@ -252,12 +272,16 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                         initialValue: _selectedType,
                         dropdownColor: const Color(0xFF181C23),
                         style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(labelText: 'Jenis'),
+                        decoration:
+                            const InputDecoration(labelText: 'Kategori'),
                         items: TaskType.values
                             .map(
                               (t) => DropdownMenuItem<TaskType>(
                                 value: t,
-                                child: Text(t.label),
+                                child: Text(
+                                  t.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
@@ -272,12 +296,51 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                         controller: _weightController,
                         style: const TextStyle(color: Colors.white),
                         keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
                         decoration: const InputDecoration(
                           labelText: 'Bobot (%)',
                         ),
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: weightMismatch
+                        ? const Color(0x44F59E0B)
+                        : const Color(0x44166534),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: weightMismatch
+                          ? const Color(0xFFFCD34D)
+                          : const Color(0xFF4ADE80),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        weightMismatch
+                            ? Icons.info_outline
+                            : Icons.check_circle_outline,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Total bobot mata kuliah: ${projectedWeight.toStringAsFixed(0)}% / 100%',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -299,7 +362,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                         style: const TextStyle(color: Colors.white),
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
-                          labelText: 'Total Mhs',
+                          labelText: 'Total Mahasiswa',
                         ),
                       ),
                     ),
@@ -353,7 +416,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                   minLines: 2,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
-                    labelText: 'Catatan / Rubrik Singkat',
+                    labelText: 'Instruksi / Rubrik Singkat',
                     hintText: 'Kriteria penilaian atau format pengumpulan',
                   ),
                 ),

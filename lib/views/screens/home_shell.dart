@@ -9,6 +9,7 @@ import '../widgets/course_form_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/task_form_sheet.dart';
 import 'courses_screen.dart';
+import 'portal_hub_screen.dart';
 import 'tasks_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -96,7 +97,7 @@ class _HomeShellState extends State<HomeShell> {
           bottom: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints: const BoxConstraints(maxWidth: 1100),
               child: Stack(
                 children: [
                   AnimatedSwitcher(
@@ -115,17 +116,21 @@ class _HomeShellState extends State<HomeShell> {
                         ),
                       );
                     },
-                    child: _activeIndex == 0
-                        ? TasksScreen(
-                            key: const ValueKey('tasks_tab'),
-                            onEditTask: (task) =>
-                                _openTaskEditor(courses, task),
-                            onGoToCourses: () => _switchTab(1),
-                          )
-                        : CoursesScreen(
-                            key: const ValueKey('courses_tab'),
-                            onEditCourse: _openCourseEditor,
-                          ),
+                    child: switch (_activeIndex) {
+                      0 => TasksScreen(
+                          key: const ValueKey('tasks_tab'),
+                          onEditTask: (task) => _openTaskEditor(courses, task),
+                          onGoToCourses: () => _switchTab(1),
+                        ),
+                      1 => CoursesScreen(
+                          key: const ValueKey('courses_tab'),
+                          onEditCourse: _openCourseEditor,
+                        ),
+                      _ => PortalHubScreen(
+                          key: const ValueKey('portal_hub_tab'),
+                          onGoToCourses: () => _switchTab(1),
+                        ),
+                    },
                   ),
                   Positioned(
                     left: 16,
@@ -154,17 +159,25 @@ class _HomeShellState extends State<HomeShell> {
                                   selected: _activeIndex == 1,
                                   onTap: () => _switchTab(1),
                                 ),
+                                const SizedBox(width: 4),
+                                _NavPillItem(
+                                  icon: Icons.grading_outlined,
+                                  label: 'Nilai & BAP',
+                                  selected: _activeIndex == 2,
+                                  onTap: () => _switchTab(2),
+                                ),
                               ],
                             ),
                           ),
                           const Spacer(),
-                          PulseGlassFab(
-                            label: _activeIndex == 0
-                                ? 'Tambah Tugas'
-                                : 'Tambah Matkul',
-                            icon: Icons.add,
-                            onTap: () => _onFabTap(courses),
-                          ),
+                          if (_activeIndex != 2)
+                            PulseGlassFab(
+                              label: _activeIndex == 0
+                                  ? 'Tambah Tugas'
+                                  : 'Tambah Matkul',
+                              icon: Icons.add,
+                              onTap: () => _onFabTap(courses),
+                            ),
                         ],
                       ),
                     ),
@@ -200,7 +213,7 @@ class _NavPillItem extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           color: selected
@@ -210,12 +223,12 @@ class _NavPillItem extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: Colors.white),
-            const SizedBox(width: 6),
+            Icon(icon, size: 17, color: Colors.white),
+            const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: Colors.white,
               ),

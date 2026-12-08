@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'repositories/portal_repository.dart';
 import 'repositories/study_repository.dart';
 import 'viewmodels/course_viewmodel.dart';
+import 'viewmodels/portal_viewmodel.dart';
 import 'viewmodels/task_viewmodel.dart';
 import 'views/screens/home_shell.dart';
 
@@ -24,6 +26,7 @@ void main() {
   }
 
   final repository = SqliteStudyRepository();
+  final portalRepository = PortalRepository();
 
   runApp(
     MultiProvider(
@@ -33,6 +36,9 @@ void main() {
         ),
         ChangeNotifierProvider(
           create: (_) => TaskViewModel(repository)..loadTasks(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PortalViewModel(portalRepository),
         ),
       ],
       child: const TugasKuliahApp(),
