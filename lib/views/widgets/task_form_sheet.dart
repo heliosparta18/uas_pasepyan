@@ -202,6 +202,65 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                     ),
                   ],
                 ),
+                if (!_isEditing) ...[
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _TaskPresetChip(
+                          label: 'Tugas Praktikum (15%)',
+                          onTap: () => setState(() {
+                            _titleController.text =
+                                'Praktikum Implementasi Modul';
+                            _selectedType = TaskType.praktikum;
+                            _weightController.text = '15';
+                            _selectedDueDate =
+                                DateTime.now().add(const Duration(days: 7));
+                            _descController.text =
+                                'Rubrik: Kelengkapan fitur (50%), Kerapian kode (30%), Laporan singkat (20%).';
+                          }),
+                        ),
+                        _TaskPresetChip(
+                          label: 'Proyek PBL (30%)',
+                          onTap: () => setState(() {
+                            _titleController.text = 'Proyek Kelompok PBL';
+                            _selectedType = TaskType.tugasKelompok;
+                            _weightController.text = '30';
+                            _selectedDueDate =
+                                DateTime.now().add(const Duration(days: 7));
+                            _descController.text =
+                                'Rubrik: Arsitektur & fitur (40%), Demo produk (30%), Dokumentasi & tes (30%).';
+                          }),
+                        ),
+                        _TaskPresetChip(
+                          label: 'Kuis Mingguan (10%)',
+                          onTap: () => setState(() {
+                            _titleController.text = 'Kuis Evaluasi Mingguan';
+                            _selectedType = TaskType.kuis;
+                            _weightController.text = '10';
+                            _selectedDueDate =
+                                DateTime.now().add(const Duration(days: 7));
+                            _descController.text =
+                                'Rubrik: Ketepatan konsep (60%), Analisis studi kasus (40%).';
+                          }),
+                        ),
+                        _TaskPresetChip(
+                          label: 'UTS / UAS (25%)',
+                          onTap: () => setState(() {
+                            _titleController.text = 'Ujian Praktik Semester';
+                            _selectedType = TaskType.uts;
+                            _weightController.text = '25';
+                            _selectedDueDate =
+                                DateTime.now().add(const Duration(days: 7));
+                            _descController.text =
+                                'Rubrik: Solusi fungsional (50%), Kualitas kode & SQL (30%), Pengujian (20%).';
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 if (_submitError != null) ...[
                   Container(
@@ -432,6 +491,29 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TaskPresetChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _TaskPresetChip({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        label: Text(
+          label,
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+        ),
+        backgroundColor: Colors.white.withValues(alpha: 0.14),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
+        onPressed: onTap,
       ),
     );
   }

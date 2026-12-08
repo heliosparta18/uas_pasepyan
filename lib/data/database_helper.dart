@@ -29,7 +29,232 @@ class DatabaseHelper {
   Future<Database> get database async {
     if (_database != null) return _database!;
     _database = await _initDatabase();
+    await seedDemoDataIfEmpty(_database!);
     return _database!;
+  }
+
+  Future<void> seedDemoDataIfEmpty([Database? targetDb]) async {
+    final db = targetDb ?? await database;
+    final count = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM $tableCourses'),
+        ) ??
+        0;
+    if (count > 0) return;
+
+    final now = DateTime.now();
+    final courses = [
+      Course(
+        code: 'TRPL301',
+        name: 'Pemrograman Perangkat Bergerak',
+        lecturer: 'Dosen Pengampu TRPL',
+        className: 'TRPL 2E',
+        sks: 3,
+        semester: 'Ganjil 2026/2027',
+        hari: 'Senin',
+        jamMulai: '08:00',
+        jamSelesai: '10:30',
+        ruangan: 'Lab RPL 2',
+        deskripsiRps:
+            'Membangun aplikasi mobile offline-first dengan arsitektur MVVM, Provider, dan SQLite.',
+        createdAt: now,
+      ),
+      Course(
+        code: 'TRPL302',
+        name: 'Pemrograman Web Lanjut',
+        lecturer: 'Dosen Pengampu TRPL',
+        className: 'TRPL 2E',
+        sks: 3,
+        semester: 'Ganjil 2026/2027',
+        hari: 'Rabu',
+        jamMulai: '13:00',
+        jamSelesai: '15:30',
+        ruangan: 'Lab Pemrograman 1',
+        deskripsiRps:
+            'Pengembangan aplikasi web modern berbasis REST API, autentikasi, dan arsitektur modular.',
+        createdAt: now,
+      ),
+      Course(
+        code: 'TRPL303',
+        name: 'Basis Data Lanjut',
+        lecturer: 'Dosen Pengampu TRPL',
+        className: 'TRPL 2E',
+        sks: 2,
+        semester: 'Ganjil 2026/2027',
+        hari: 'Kamis',
+        jamMulai: '09:30',
+        jamSelesai: '11:10',
+        ruangan: 'Lab Basis Data',
+        deskripsiRps:
+            'Perancangan skema relasional, optimasi indeks, transaksi, dan integritas referensial.',
+        createdAt: now,
+      ),
+    ];
+
+    final courseIds = <int>[];
+    for (final c in courses) {
+      courseIds.add(
+        await db.insert(
+          tableCourses,
+          c.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        ),
+      );
+    }
+
+    final tasks = [
+      TaskItem(
+        courseId: courseIds[0],
+        title: 'Proyek Aplikasi Flutter Offline (MVVM)',
+        description:
+            'Rubrik: Arsitektur MVVM (30%), SQLite Relasional (30%), UI/UX (25%), Tes (15%).',
+        dueDate: now.add(const Duration(days: 5)),
+        status: TaskStatus.pending,
+        taskType: TaskType.tugasKelompok,
+        weightPercent: 30,
+        gradedCount: 2,
+        totalStudents: 5,
+        createdAt: now,
+      ),
+      TaskItem(
+        courseId: courseIds[0],
+        title: 'Praktikum CRUD SQLite & Foreign Key',
+        description:
+            'Rubrik: Skema PK/FK (40%), Validasi hapus induk (30%), Laporan (30%).',
+        dueDate: now.subtract(const Duration(days: 1)),
+        status: TaskStatus.pending,
+        taskType: TaskType.praktikum,
+        weightPercent: 15,
+        gradedCount: 3,
+        totalStudents: 5,
+        createdAt: now.subtract(const Duration(days: 7)),
+      ),
+      TaskItem(
+        courseId: courseIds[1],
+        title: 'Kuis Mingguan: State & Routing',
+        description: 'Evaluasi pemahaman konsep routing dan manajemen state.',
+        dueDate: now.subtract(const Duration(days: 3)),
+        status: TaskStatus.completed,
+        taskType: TaskType.kuis,
+        weightPercent: 10,
+        gradedCount: 5,
+        totalStudents: 5,
+        createdAt: now.subtract(const Duration(days: 10)),
+      ),
+      TaskItem(
+        courseId: courseIds[1],
+        title: 'UTS: Integrasi API & Autentikasi',
+        description: 'Ujian Tengah Semester praktik implementasi token & guard.',
+        dueDate: now.add(const Duration(days: 10)),
+        status: TaskStatus.pending,
+        taskType: TaskType.uts,
+        weightPercent: 25,
+        gradedCount: 0,
+        totalStudents: 5,
+        createdAt: now,
+      ),
+      TaskItem(
+        courseId: courseIds[2],
+        title: 'Tugas Mandiri: Normalisasi & Indexing',
+        description:
+            'Analisis query lambat dan perancangan B-Tree index pada studi kasus.',
+        dueDate: now.add(const Duration(days: 3)),
+        status: TaskStatus.pending,
+        taskType: TaskType.tugasMandiri,
+        weightPercent: 20,
+        gradedCount: 1,
+        totalStudents: 5,
+        createdAt: now,
+      ),
+    ];
+
+    final taskIds = <int>[];
+    for (final t in tasks) {
+      taskIds.add(await db.insert(tableTasks, t.toMap()));
+    }
+
+    const sampleStudents = [
+      ('362358302001', 'Ahmad Fauzi'),
+      ('362358302002', 'Citra Dewi Lestari'),
+      ('362358302003', 'Dimas Pratama'),
+      ('362358302004', 'Nadia Putri Rahma'),
+      ('362358302005', 'Rizky Hidayat'),
+    ];
+
+    for (var ci = 0; ci < courseIds.length; ci++) {
+      final cid = courseIds[ci];
+      final studentIds = <int>[];
+      for (final (nim, nama) in sampleStudents) {
+        studentIds.add(
+          await db.insert(
+            tableStudents,
+            Mahasiswa(
+              courseId: cid,
+              nim: nim,
+              nama: nama,
+              kelas: 'TRPL 2E',
+              createdAt: now,
+            ).toMap(),
+          ),
+        );
+      }
+
+      for (var ti = 0; ti < tasks.length; ti++) {
+        if (tasks[ti].courseId != cid) continue;
+        for (var si = 0; si < studentIds.length; si++) {
+          final isGraded = si < tasks[ti].gradedCount;
+          await db.insert(
+            tableGrades,
+            NilaiTugas(
+              studentId: studentIds[si],
+              taskId: taskIds[ti],
+              score: isGraded ? (76.0 + si * 4) : null,
+              feedback: isGraded ? 'Sudah sesuai rubrik.' : '',
+              status: isGraded
+                  ? SubmissionStatus.sudahKumpul
+                  : SubmissionStatus.belumKumpul,
+            ).toMap(),
+          );
+        }
+      }
+
+      for (var p = 1; p <= 2; p++) {
+        final mid = await db.insert(
+          tableMeetings,
+          PertemuanBap(
+            courseId: cid,
+            meetingNumber: p,
+            date: now.subtract(Duration(days: (3 - p) * 7)),
+            topic: p == 1
+                ? 'Kontrak Perkuliahan & Pengantar Arsitektur'
+                : 'Implementasi Modul Inti & Studi Kasus',
+            method: p == 1 ? MeetingMethod.luring : MeetingMethod.daring,
+            notes: 'Perkuliahan berjalan lancar.',
+          ).toMap(),
+        );
+        for (final sid in studentIds) {
+          await db.insert(
+            tableAttendances,
+            Presensi(
+              meetingId: mid,
+              studentId: sid,
+              status: AttendanceStatus.hadir,
+            ).toMap(),
+          );
+        }
+      }
+
+      await db.insert(
+        tableAnnouncements,
+        Pengumuman(
+          courseId: cid,
+          title: 'Info Pengumpulan Tugas & Rubrik',
+          content:
+              'Pastikan seluruh proyek dikumpulkan sebelum tenggat waktu sesuai rubrik.',
+          isPinned: true,
+          createdAt: now,
+        ).toMap(),
+      );
+    }
   }
 
   Future<Database> _initDatabase() async {

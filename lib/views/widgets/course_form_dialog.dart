@@ -154,6 +154,61 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
                     ),
                   ],
                 ),
+                if (!_isEditing) ...[
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _CoursePresetChip(
+                          label: 'Mobile Flutter',
+                          onTap: () => setState(() {
+                            _codeController.text = 'TRPL301';
+                            _nameController.text =
+                                'Pemrograman Perangkat Bergerak';
+                            _classController.text = 'TRPL 2E';
+                            _selectedSks = 3;
+                            _rpsController.text =
+                                'Membangun aplikasi mobile offline-first dengan arsitektur MVVM dan SQLite.';
+                          }),
+                        ),
+                        _CoursePresetChip(
+                          label: 'Web Lanjut',
+                          onTap: () => setState(() {
+                            _codeController.text = 'TRPL302';
+                            _nameController.text = 'Pemrograman Web Lanjut';
+                            _classController.text = 'TRPL 2E';
+                            _selectedSks = 3;
+                            _rpsController.text =
+                                'Pengembangan aplikasi web modern berbasis REST API dan arsitektur modular.';
+                          }),
+                        ),
+                        _CoursePresetChip(
+                          label: 'Basis Data',
+                          onTap: () => setState(() {
+                            _codeController.text = 'TRPL303';
+                            _nameController.text = 'Basis Data Lanjut';
+                            _classController.text = 'TRPL 2E';
+                            _selectedSks = 2;
+                            _rpsController.text =
+                                'Perancangan skema relasional, optimasi indeks, dan integritas referensial.';
+                          }),
+                        ),
+                        _CoursePresetChip(
+                          label: 'Rekayasa Perangkat Lunak',
+                          onTap: () => setState(() {
+                            _codeController.text = 'TRPL304';
+                            _nameController.text = 'Rekayasa Perangkat Lunak';
+                            _classController.text = 'TRPL 2E';
+                            _selectedSks = 3;
+                            _rpsController.text =
+                                'Siklus hidup perangkat lunak, pemodelan kebutuhan, dan pengujian sistem.';
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 if (_submitError != null) ...[
                   Container(
@@ -351,6 +406,29 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CoursePresetChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _CoursePresetChip({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        label: Text(
+          label,
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+        ),
+        backgroundColor: Colors.white.withValues(alpha: 0.14),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
+        onPressed: onTap,
       ),
     );
   }
