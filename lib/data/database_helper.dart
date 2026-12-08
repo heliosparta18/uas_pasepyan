@@ -11,7 +11,7 @@ class DatabaseHelper {
   static Database? _database;
 
   static const String _databaseName = 'tugas_kuliah_offline.db';
-  static const int _databaseVersion = 1;
+  static const int _databaseVersion = 2;
 
   static const String tableCourses = 'courses';
   static const String tableTasks = 'tasks';
@@ -31,12 +31,36 @@ class DatabaseHelper {
       version: _databaseVersion,
       onConfigure: _onConfigure,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
   /// Mengaktifkan pengecekan foreign key setiap kali koneksi database dibuka
   Future<void> _onConfigure(Database db) async {
     await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        "ALTER TABLE $tableCourses ADD COLUMN class_name TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE $tableCourses ADD COLUMN sks INTEGER NOT NULL DEFAULT 2',
+      );
+      await db.execute(
+        "ALTER TABLE $tableTasks ADD COLUMN task_type TEXT NOT NULL DEFAULT 'tugas'",
+      );
+      await db.execute(
+        'ALTER TABLE $tableTasks ADD COLUMN weight_percent INTEGER NOT NULL DEFAULT 10',
+      );
+      await db.execute(
+        'ALTER TABLE $tableTasks ADD COLUMN graded_count INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE $tableTasks ADD COLUMN total_students INTEGER NOT NULL DEFAULT 30',
+      );
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -46,6 +70,8 @@ class DatabaseHelper {
         code TEXT NOT NULL UNIQUE,
         name TEXT NOT NULL,
         lecturer TEXT NOT NULL,
+        class_name TEXT NOT NULL DEFAULT '',
+        sks INTEGER NOT NULL DEFAULT 2,
         created_at TEXT NOT NULL
       )
     ''');
@@ -58,6 +84,10 @@ class DatabaseHelper {
         description TEXT,
         due_date TEXT NOT NULL,
         status TEXT NOT NULL,
+        task_type TEXT NOT NULL DEFAULT 'tugas',
+        weight_percent INTEGER NOT NULL DEFAULT 10,
+        graded_count INTEGER NOT NULL DEFAULT 0,
+        total_students INTEGER NOT NULL DEFAULT 30,
         created_at TEXT NOT NULL,
         FOREIGN KEY (course_id) REFERENCES $tableCourses(id) ON DELETE RESTRICT
       )
@@ -149,9 +179,14 @@ class DatabaseHelper {
         t.description,
         t.due_date,
         t.status,
+        t.task_type,
+        t.weight_percent,
+        t.graded_count,
+        t.total_students,
         t.created_at,
         c.code AS course_code,
-        c.name AS course_name
+        c.name AS course_name,
+        c.class_name AS course_class_name
       FROM $tableTasks t
       INNER JOIN $tableCourses c ON t.course_id = c.id
       WHERE t.id = ?
@@ -229,9 +264,14 @@ class DatabaseHelper {
         t.description,
         t.due_date,
         t.status,
+        t.task_type,
+        t.weight_percent,
+        t.graded_count,
+        t.total_students,
         t.created_at,
         c.code AS course_code,
-        c.name AS course_name
+        c.name AS course_name,
+        c.class_name AS course_class_name
       FROM $tableTasks t
       INNER JOIN $tableCourses c ON t.course_id = c.id
       $whereSql
