@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/database_helper.dart';
 import '../../main.dart';
 import '../../models/course.dart';
 import '../../models/task_item.dart';
@@ -130,6 +131,19 @@ class _TasksScreenState extends State<TasksScreen> {
                     subtitle:
                         '${summary.done}/${summary.total} Tugas Selesai Dinilai • ${courses.length} MK • $needsGradingCount Perlu Dinilai',
                     progress: progress,
+                    onSeedTemplate: () async {
+                      await DatabaseHelper.instance.seedDemoDataIfEmpty();
+                      if (!context.mounted) return;
+                      await context.read<CourseViewModel>().loadCourses();
+                      if (!context.mounted) return;
+                      await context.read<TaskViewModel>().loadTasks();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Data template TRPL dimuat.'),
+                        ),
+                      );
+                    },
                   ),
                   if (todayCourses.isNotEmpty || nearestDeadline != null) ...[
                     const SizedBox(height: 8),
@@ -495,11 +509,13 @@ class _FloatingHeaderPill extends StatelessWidget {
   final String title;
   final String subtitle;
   final double progress;
+  final VoidCallback onSeedTemplate;
 
   const _FloatingHeaderPill({
     required this.title,
     required this.subtitle,
     required this.progress,
+    required this.onSeedTemplate,
   });
 
   @override
@@ -548,7 +564,21 @@ class _FloatingHeaderPill extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
+          LiquidGlassContainer(
+            borderRadius: 14,
+            padding: const EdgeInsets.all(10),
+            onTap: onSeedTemplate,
+            child: const Tooltip(
+              message: 'Muat Data Template',
+              child: Icon(
+                Icons.dataset_outlined,
+                size: 20,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           GlassThemeToggle(themeModeNotifier: themeModeNotifier),
         ],
       ),
