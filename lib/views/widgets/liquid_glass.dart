@@ -377,8 +377,8 @@ class _LiquidGlassAlertDialogState extends State<_LiquidGlassAlertDialog>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 250),
-      reverseDuration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 320),
+      reverseDuration: const Duration(milliseconds: 320),
     );
     _scale = Tween<double>(begin: 0.85, end: 1.0).animate(
       CurvedAnimation(

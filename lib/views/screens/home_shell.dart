@@ -100,7 +100,7 @@ class _HomeShellState extends State<HomeShell> {
               child: Stack(
                 children: [
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
+                    duration: const Duration(milliseconds: 320),
                     switchInCurve: Curves.easeOutCubic,
                     switchOutCurve: Curves.easeInCubic,
                     transitionBuilder: (child, animation) {
@@ -117,13 +117,13 @@ class _HomeShellState extends State<HomeShell> {
                     },
                     child: _activeIndex == 0
                         ? TasksScreen(
-                            key: const PageStorageKey('tasks_tab'),
+                            key: const ValueKey('tasks_tab'),
                             onEditTask: (task) =>
                                 _openTaskEditor(courses, task),
                             onGoToCourses: () => _switchTab(1),
                           )
                         : CoursesScreen(
-                            key: const PageStorageKey('courses_tab'),
+                            key: const ValueKey('courses_tab'),
                             onEditCourse: _openCourseEditor,
                           ),
                   ),
