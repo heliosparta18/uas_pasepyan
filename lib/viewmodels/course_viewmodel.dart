@@ -39,11 +39,23 @@ class CourseViewModel extends ChangeNotifier {
     required String lecturer,
     String className = '',
     int sks = 2,
+    String semester = '',
+    String hari = '',
+    String jamMulai = '',
+    String jamSelesai = '',
+    String ruangan = '',
+    String deskripsiRps = '',
   }) async {
     final normalizedCode = code.trim().toUpperCase();
     final normalizedName = name.trim();
     final normalizedLecturer = lecturer.trim();
     final normalizedClass = className.trim();
+    final normalizedSemester = semester.trim();
+    final normalizedHari = hari.trim();
+    final normalizedMulai = jamMulai.trim();
+    final normalizedSelesai = jamSelesai.trim();
+    final normalizedRuangan = ruangan.trim();
+    final normalizedRps = deskripsiRps.trim();
 
     if (normalizedCode.isEmpty || normalizedName.isEmpty) {
       return 'Kode dan nama mata kuliah wajib diisi.';
@@ -58,6 +70,12 @@ class CourseViewModel extends ChangeNotifier {
             lecturer: normalizedLecturer,
             className: normalizedClass,
             sks: sks,
+            semester: normalizedSemester,
+            hari: normalizedHari,
+            jamMulai: normalizedMulai,
+            jamSelesai: normalizedSelesai,
+            ruangan: normalizedRuangan,
+            deskripsiRps: normalizedRps,
             createdAt: DateTime.now(),
           ),
         );
@@ -70,6 +88,12 @@ class CourseViewModel extends ChangeNotifier {
             lecturer: normalizedLecturer,
             className: normalizedClass,
             sks: sks,
+            semester: normalizedSemester,
+            hari: normalizedHari,
+            jamMulai: normalizedMulai,
+            jamSelesai: normalizedSelesai,
+            ruangan: normalizedRuangan,
+            deskripsiRps: normalizedRps,
           ),
         );
       }

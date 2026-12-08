@@ -7,6 +7,7 @@ import '../../viewmodels/course_viewmodel.dart';
 import '../../viewmodels/task_viewmodel.dart';
 import '../../viewmodels/view_state.dart';
 import '../widgets/liquid_glass.dart';
+import 'course_detail_screen.dart';
 
 class CoursesScreen extends StatelessWidget {
   final ValueChanged<Course> onEditCourse;
@@ -15,6 +16,12 @@ class CoursesScreen extends StatelessWidget {
     super.key,
     required this.onEditCourse,
   });
+
+  void _openDetail(BuildContext context, Course course) {
+    Navigator.of(context).push(
+      SlideGlassPageRoute(builder: (_) => CourseDetailScreen(course: course)),
+    );
+  }
 
   Future<void> _confirmDeleteCourse(BuildContext context, Course course) async {
     final confirmed = await showDialog<bool>(
@@ -98,7 +105,7 @@ class CoursesScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${courseVm.courses.length} mata kuliah aktif',
+                            '${courseVm.courses.length} mata kuliah aktif • Ketuk kartu untuk buka Detail & Nilai',
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.white.withValues(alpha: 0.85),
@@ -199,7 +206,7 @@ class CoursesScreen extends StatelessWidget {
               crossAxisCount: 2,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              mainAxisExtent: 124,
+              mainAxisExtent: 142,
             ),
             itemCount: courseVm.courses.length,
             itemBuilder: (context, index) => _buildCourseCard(
@@ -231,7 +238,7 @@ class CoursesScreen extends StatelessWidget {
     return StaggeredSlideFade(
       index: index,
       child: LiquidGlassContainer(
-        onTap: () => onEditCourse(course),
+        onTap: () => _openDetail(context, course),
         pressScale: 0.96,
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -284,14 +291,25 @@ class CoursesScreen extends StatelessWidget {
                       shadows: [Shadow(color: Colors.black45, blurRadius: 6)],
                     ),
                   ),
-                  if (course.lecturer.isNotEmpty) ...[
+                  if (course.scheduleLabel.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      course.scheduleLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ] else if (course.lecturer.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       'Pengampu: ${course.lecturer}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         color: Colors.white.withValues(alpha: 0.85),
                       ),
                     ),

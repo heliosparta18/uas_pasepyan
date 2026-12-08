@@ -19,26 +19,47 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
   late final TextEditingController _codeController;
   late final TextEditingController _nameController;
   late final TextEditingController _classController;
+  late final TextEditingController _semesterController;
   late final TextEditingController _lecturerController;
+  late final TextEditingController _jamMulaiController;
+  late final TextEditingController _jamSelesaiController;
+  late final TextEditingController _ruanganController;
+  late final TextEditingController _rpsController;
   late int _selectedSks;
+  late String _selectedHari;
 
   bool _isSaving = false;
   String? _submitError;
+
+  static const _hariOptions = [
+    '',
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+  ];
 
   bool get _isEditing => widget.initialCourse != null;
 
   @override
   void initState() {
     super.initState();
-    _codeController =
-        TextEditingController(text: widget.initialCourse?.code ?? '');
-    _nameController =
-        TextEditingController(text: widget.initialCourse?.name ?? '');
-    _classController =
-        TextEditingController(text: widget.initialCourse?.className ?? '');
-    _lecturerController =
-        TextEditingController(text: widget.initialCourse?.lecturer ?? '');
-    _selectedSks = widget.initialCourse?.sks ?? 2;
+    final c = widget.initialCourse;
+    _codeController = TextEditingController(text: c?.code ?? '');
+    _nameController = TextEditingController(text: c?.name ?? '');
+    _classController = TextEditingController(text: c?.className ?? '');
+    _semesterController = TextEditingController(
+      text: (c?.semester ?? '').isNotEmpty ? c!.semester : 'Ganjil 2026/2027',
+    );
+    _lecturerController = TextEditingController(text: c?.lecturer ?? '');
+    _jamMulaiController = TextEditingController(text: c?.jamMulai ?? '');
+    _jamSelesaiController = TextEditingController(text: c?.jamSelesai ?? '');
+    _ruanganController = TextEditingController(text: c?.ruangan ?? '');
+    _rpsController = TextEditingController(text: c?.deskripsiRps ?? '');
+    _selectedSks = c?.sks ?? 2;
+    _selectedHari = _hariOptions.contains(c?.hari ?? '') ? (c?.hari ?? '') : '';
   }
 
   @override
@@ -46,7 +67,12 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
     _codeController.dispose();
     _nameController.dispose();
     _classController.dispose();
+    _semesterController.dispose();
     _lecturerController.dispose();
+    _jamMulaiController.dispose();
+    _jamSelesaiController.dispose();
+    _ruanganController.dispose();
+    _rpsController.dispose();
     super.dispose();
   }
 
@@ -65,6 +91,12 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
           lecturer: _lecturerController.text,
           className: _classController.text,
           sks: _selectedSks,
+          semester: _semesterController.text,
+          hari: _selectedHari,
+          jamMulai: _jamMulaiController.text,
+          jamSelesai: _jamSelesaiController.text,
+          ruangan: _ruanganController.text,
+          deskripsiRps: _rpsController.text,
         );
 
     if (!mounted) return;
@@ -151,7 +183,7 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
                         textCapitalization: TextCapitalization.characters,
                         decoration: const InputDecoration(
                           labelText: 'Kode MK *',
-                          hintText: 'IF301',
+                          hintText: 'TRPL304',
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -169,8 +201,8 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
                         style: const TextStyle(color: Colors.white),
                         textCapitalization: TextCapitalization.characters,
                         decoration: const InputDecoration(
-                          labelText: 'Kelas / Smt',
-                          hintText: 'TRPL 3A',
+                          labelText: 'Kelas',
+                          hintText: 'TRPL 2E',
                         ),
                       ),
                     ),
@@ -213,13 +245,98 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
                   },
                 ),
                 const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _semesterController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          labelText: 'Semester',
+                          hintText: 'Ganjil 2026/2027',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _ruanganController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          labelText: 'Ruang / Lab',
+                          hintText: 'Lab RPL 2',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _selectedHari,
+                        dropdownColor: const Color(0xFF181C23),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(labelText: 'Hari'),
+                        items: _hariOptions
+                            .map(
+                              (h) => DropdownMenuItem<String>(
+                                value: h,
+                                child: Text(h.isEmpty ? 'Pilih Hari' : h),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => _selectedHari = val);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _jamMulaiController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          labelText: 'Mulai',
+                          hintText: '08:00',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _jamSelesaiController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          labelText: 'Selesai',
+                          hintText: '10:30',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _lecturerController,
                   style: const TextStyle(color: Colors.white),
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Dosen Pengampu',
-                    hintText: 'Opsional (jika tim teaching)',
+                    hintText: 'Opsional (tim teaching)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _rpsController,
+                  style: const TextStyle(color: Colors.white),
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Ringkasan RPS / Capaian Pembelajaran',
+                    hintText: 'Opsional',
                   ),
                 ),
                 const SizedBox(height: 20),
