@@ -1,86 +1,193 @@
 import 'package:flutter/material.dart';
 
+import '../../models/task_item.dart';
 import '../../viewmodels/task_viewmodel.dart';
+import 'liquid_glass.dart';
 
 class SummaryBar extends StatelessWidget {
   final TaskSummary summary;
+  final TaskStatus? selectedStatus;
+  final bool overdueOnly;
+  final ValueChanged<TaskStatus?> onSelectStatus;
+  final VoidCallback onSelectOverdue;
 
-  const SummaryBar({super.key, required this.summary});
+  const SummaryBar({
+    super.key,
+    required this.summary,
+    required this.selectedStatus,
+    required this.overdueOnly,
+    required this.onSelectStatus,
+    required this.onSelectOverdue,
+  });
+
+  int get _activeTabIndex {
+    if (overdueOnly) return 2;
+    if (selectedStatus == TaskStatus.pending) return 1;
+    if (selectedStatus == TaskStatus.completed) return 3;
+    return 0;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      _SummaryMetric(
-        label: 'Total',
-        value: summary.total.toString(),
-        color: const Color(0xFF1A1D23),
+    final tabs = [
+      _FilterTabData(
+        label: 'Semua',
+        count: summary.total,
+        accent: Colors.white,
+        onTap: () => onSelectStatus(null),
       ),
-      _SummaryMetric(
-        label: 'Aktif',
-        value: summary.active.toString(),
-        color: const Color(0xFF0F5C4D),
+      _FilterTabData(
+        label: 'Berjalan',
+        count: summary.active,
+        accent: const Color(0xFF7DD3FC),
+        onTap: () => onSelectStatus(TaskStatus.pending),
       ),
-      _SummaryMetric(
-        label: 'Selesai',
-        value: summary.done.toString(),
-        color: const Color(0xFF166534),
+      _FilterTabData(
+        label: 'Tenggat Lewat',
+        count: summary.overdue,
+        accent: const Color(0xFFFCA5A5),
+        onTap: onSelectOverdue,
       ),
-      _SummaryMetric(
-        label: 'Terlambat',
-        value: summary.overdue.toString(),
-        color: const Color(0xFFB91C1C),
+      _FilterTabData(
+        label: 'Selesai Dinilai',
+        count: summary.done,
+        accent: const Color(0xFF86EFAC),
+        onTap: () => onSelectStatus(TaskStatus.completed),
       ),
     ];
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E0D8)),
-      ),
-      child: Row(
-        children: items
-            .map(
-              (item) => Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.value,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: item.color,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.label,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF4B5260),
-                      ),
-                    ),
-                  ],
+    final activeIndex = _activeTabIndex;
+
+    return LiquidGlassContainer(
+      borderRadius: 18,
+      padding: const EdgeInsets.all(5),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 460;
+          if (isCompact) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: 500,
+                height: 44,
+                child: _SlidingTabTrack(
+                  tabs: tabs,
+                  activeIndex: activeIndex,
                 ),
               ),
-            )
-            .toList(),
+            );
+          }
+          return SizedBox(
+            height: 44,
+            child: _SlidingTabTrack(
+              tabs: tabs,
+              activeIndex: activeIndex,
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-class _SummaryMetric {
-  final String label;
-  final String value;
-  final Color color;
+class _SlidingTabTrack extends StatelessWidget {
+  final List<_FilterTabData> tabs;
+  final int activeIndex;
 
-  const _SummaryMetric({
+  const _SlidingTabTrack({
+    required this.tabs,
+    required this.activeIndex,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tabWidth = constraints.maxWidth / tabs.length;
+        final activeAccent = tabs[activeIndex].accent;
+
+        return Stack(
+          children: [
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              left: activeIndex * tabWidth,
+              top: 0,
+              bottom: 0,
+              width: tabWidth,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(13),
+                  color: Colors.white.withValues(alpha: 0.24),
+                  border: Border.all(
+                    color: activeAccent.withValues(alpha: 0.72),
+                    width: 1,
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              children: List.generate(tabs.length, (i) {
+                final tab = tabs[i];
+                final selected = i == activeIndex;
+                return Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: tab.onTap,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                tab.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              '${tab.count}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: tab.accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _FilterTabData {
+  final String label;
+  final int count;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _FilterTabData({
     required this.label,
-    required this.value,
-    required this.color,
+    required this.count,
+    required this.accent,
+    required this.onTap,
   });
 }

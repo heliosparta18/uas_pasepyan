@@ -23,7 +23,7 @@ class CourseViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _courses = await _repository.getCourses();
+      _courses = await _repository.getAllCourses();
       _state = _courses.isEmpty ? ViewState.empty : ViewState.loaded;
     } catch (e) {
       _errorMessage = 'Gagal memuat daftar mata kuliah: $e';
@@ -37,10 +37,13 @@ class CourseViewModel extends ChangeNotifier {
     required String code,
     required String name,
     required String lecturer,
+    String className = '',
+    int sks = 2,
   }) async {
     final normalizedCode = code.trim().toUpperCase();
     final normalizedName = name.trim();
     final normalizedLecturer = lecturer.trim();
+    final normalizedClass = className.trim();
 
     if (normalizedCode.isEmpty || normalizedName.isEmpty) {
       return 'Kode dan nama mata kuliah wajib diisi.';
@@ -48,11 +51,13 @@ class CourseViewModel extends ChangeNotifier {
 
     try {
       if (id == null) {
-        await _repository.addCourse(
+        await _repository.createCourse(
           Course(
             code: normalizedCode,
             name: normalizedName,
             lecturer: normalizedLecturer,
+            className: normalizedClass,
+            sks: sks,
             createdAt: DateTime.now(),
           ),
         );
@@ -63,6 +68,8 @@ class CourseViewModel extends ChangeNotifier {
             code: normalizedCode,
             name: normalizedName,
             lecturer: normalizedLecturer,
+            className: normalizedClass,
+            sks: sks,
           ),
         );
       }

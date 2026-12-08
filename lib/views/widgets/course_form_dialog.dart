@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/course.dart';
 import '../../viewmodels/course_viewmodel.dart';
+import 'liquid_glass.dart';
 
 class CourseFormDialog extends StatefulWidget {
   final Course? initialCourse;
@@ -17,7 +18,9 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _codeController;
   late final TextEditingController _nameController;
+  late final TextEditingController _classController;
   late final TextEditingController _lecturerController;
+  late int _selectedSks;
 
   bool _isSaving = false;
   String? _submitError;
@@ -31,14 +34,18 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
         TextEditingController(text: widget.initialCourse?.code ?? '');
     _nameController =
         TextEditingController(text: widget.initialCourse?.name ?? '');
+    _classController =
+        TextEditingController(text: widget.initialCourse?.className ?? '');
     _lecturerController =
         TextEditingController(text: widget.initialCourse?.lecturer ?? '');
+    _selectedSks = widget.initialCourse?.sks ?? 2;
   }
 
   @override
   void dispose() {
     _codeController.dispose();
     _nameController.dispose();
+    _classController.dispose();
     _lecturerController.dispose();
     super.dispose();
   }
@@ -56,6 +63,8 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
           code: _codeController.text,
           name: _nameController.text,
           lecturer: _lecturerController.text,
+          className: _classController.text,
+          sks: _selectedSks,
         );
 
     if (!mounted) return;
@@ -73,85 +82,159 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(_isEditing ? 'Ubah Mata Kuliah' : 'Tambah Mata Kuliah'),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_submitError != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFB91C1C)),
-                  ),
-                  child: Text(
-                    _submitError!,
-                    style: const TextStyle(
-                      color: Color(0xFF991B1B),
-                      fontSize: 13,
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
+      child: LiquidGlassContainer(
+        borderRadius: 24,
+        blurSigma: 14,
+        tintColor: const Color(0xCC141820),
+        padding: const EdgeInsets.all(20),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _isEditing
+                            ? 'Ubah Mata Kuliah'
+                            : 'Tambah Mata Kuliah',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: 'Tutup',
+                      color: Colors.white,
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(false),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
+                if (_submitError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0x66B91C1C),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                    ),
+                    child: Text(
+                      _submitError!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: _codeController,
+                        style: const TextStyle(color: Colors.white),
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: const InputDecoration(
+                          labelText: 'Kode MK *',
+                          hintText: 'IF301',
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Wajib diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: _classController,
+                        style: const TextStyle(color: Colors.white),
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: const InputDecoration(
+                          labelText: 'Kelas / Smt',
+                          hintText: 'TRPL 3A',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        initialValue: _selectedSks,
+                        dropdownColor: const Color(0xFF181C23),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(labelText: 'SKS'),
+                        items: [1, 2, 3, 4, 6]
+                            .map(
+                              (s) => DropdownMenuItem<int>(
+                                value: s,
+                                child: Text('$s'),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) setState(() => _selectedSks = val);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _nameController,
+                  style: const TextStyle(color: Colors.white),
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Mata Kuliah *',
+                    hintText: 'Contoh: Pemrograman Perangkat Bergerak',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nama mata kuliah wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _lecturerController,
+                  style: const TextStyle(color: Colors.white),
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Dosen Pengampu',
+                    hintText: 'Opsional (jika tim teaching)',
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _isSaving ? null : _submit,
+                    child: Text(_isSaving ? 'Menyimpan...' : 'Simpan'),
+                  ),
+                ),
               ],
-              TextFormField(
-                controller: _codeController,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Kode Mata Kuliah *',
-                  hintText: 'Contoh: IF301',
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Kode mata kuliah wajib diisi';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Nama Mata Kuliah *',
-                  hintText: 'Contoh: Pemrograman Perangkat Bergerak',
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Nama mata kuliah wajib diisi';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _lecturerController,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Dosen Pengampu',
-                  hintText: 'Opsional',
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          onPressed: _isSaving ? null : _submit,
-          child: Text(_isSaving ? 'Menyimpan...' : 'Simpan'),
-        ),
-      ],
     );
   }
 }

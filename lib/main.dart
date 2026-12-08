@@ -1,14 +1,28 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'repositories/study_repository.dart';
 import 'viewmodels/course_viewmodel.dart';
 import 'viewmodels/task_viewmodel.dart';
-import 'views/screens/courses_screen.dart';
-import 'views/screens/tasks_screen.dart';
+import 'views/screens/home_shell.dart';
+
+final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(ThemeMode.dark);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWebNoWebWorker;
+  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
   final repository = SqliteStudyRepository();
 
   runApp(
@@ -29,93 +43,86 @@ void main() {
 class TugasKuliahApp extends StatelessWidget {
   const TugasKuliahApp({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF0F5C4D);
-    const backgroundColor = Color(0xFFF6F5F0);
+  ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    const accentColor = Color(0xFF38BDF8);
 
-    return MaterialApp(
-      title: 'Pengelola Tugas Kuliah',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primaryColor,
-          primary: primaryColor,
-          surface: backgroundColor,
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: accentColor,
+        brightness: brightness,
+        primary: isDark ? accentColor : const Color(0xFF0284C7),
+      ),
+      scaffoldBackgroundColor: Colors.transparent,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor:
+            isDark ? const Color(0xFF161B22) : const Color(0xFF1E293B),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
         ),
-        scaffoldBackgroundColor: backgroundColor,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: backgroundColor,
-          foregroundColor: Color(0xFF1A1D23),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          titleTextStyle: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF1A1D23),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFD5D2C8)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFD5D2C8)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: primaryColor, width: 1.5),
-          ),
+        contentTextStyle: const TextStyle(color: Colors.white70, fontSize: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
         ),
       ),
-      home: const HomeShell(),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: isDark ? 0.10 : 0.16),
+        labelStyle: const TextStyle(color: Colors.white),
+        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.65)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.32)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.32)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: accentColor, width: 1.5),
+        ),
+      ),
     );
   }
-}
-
-class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
-
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  int _currentIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          TasksScreen(
-            onNavigateToCourses: () => setState(() => _currentIndex = 1),
-          ),
-          const CoursesScreen(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment),
-            label: 'Tugas',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Mata Kuliah',
-          ),
-        ],
-      ),
+    final lightTheme = _buildTheme(Brightness.light);
+    final darkTheme = _buildTheme(Brightness.dark);
+
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeModeNotifier,
+      builder: (context, mode, _) {
+        final activeTheme = mode == ThemeMode.dark ? darkTheme : lightTheme;
+        return MaterialApp(
+          title: 'Pengelola Tugas Kuliah',
+          debugShowCheckedModeBanner: false,
+          theme: lightTheme,
+          darkTheme: darkTheme,
+          themeMode: mode,
+          builder: (context, child) {
+            return AnimatedTheme(
+              data: activeTheme,
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeInOutCubic,
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+          home: const HomeShell(),
+        );
+      },
     );
   }
 }

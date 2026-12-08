@@ -1,24 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../main.dart';
 import '../../models/course.dart';
 import '../../viewmodels/course_viewmodel.dart';
 import '../../viewmodels/task_viewmodel.dart';
 import '../../viewmodels/view_state.dart';
-import '../widgets/course_form_dialog.dart';
+import '../widgets/liquid_glass.dart';
 
 class CoursesScreen extends StatelessWidget {
-  const CoursesScreen({super.key});
+  final ValueChanged<Course> onEditCourse;
 
-  Future<void> _openCourseDialog(BuildContext context, {Course? course}) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => CourseFormDialog(initialCourse: course),
-    );
-    if (saved == true && context.mounted) {
-      await context.read<TaskViewModel>().loadTasks();
-    }
-  }
+  const CoursesScreen({
+    super.key,
+    required this.onEditCourse,
+  });
 
   Future<void> _confirmDeleteCourse(BuildContext context, Course course) async {
     final confirmed = await showDialog<bool>(
@@ -46,15 +42,16 @@ class CoursesScreen extends StatelessWidget {
 
     if (confirmed != true || !context.mounted || course.id == null) return;
 
-    final error = await context.read<CourseViewModel>().deleteCourse(course.id!);
+    final error =
+        await context.read<CourseViewModel>().deleteCourse(course.id!);
     if (!context.mounted) return;
 
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error),
-          backgroundColor: const Color(0xFF991B1B),
-        ),
+      await showLiquidGlassAlert(
+        context,
+        title: 'Tidak Dapat Menghapus',
+        message: error,
+        dismissLabel: 'Paham',
       );
     } else {
       await context.read<TaskViewModel>().loadTasks();
@@ -69,20 +66,66 @@ class CoursesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final courseVm = context.watch<CourseViewModel>();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mata Kuliah'),
-      ),
-      body: _buildBody(context, courseVm),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openCourseDialog(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Mata Kuliah'),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 720;
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: LiquidGlassContainer(
+                borderRadius: 22,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Mata Kuliah Pengampuan',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              shadows: [
+                                Shadow(color: Colors.black45, blurRadius: 6),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${courseVm.courses.length} mata kuliah aktif',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    GlassThemeToggle(themeModeNotifier: themeModeNotifier),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: _buildBody(context, courseVm, isWide),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildBody(BuildContext context, CourseViewModel courseVm) {
+  Widget _buildBody(
+    BuildContext context,
+    CourseViewModel courseVm,
+    bool isWide,
+  ) {
     switch (courseVm.state) {
       case ViewState.initial:
       case ViewState.loading:
@@ -90,9 +133,12 @@ class CoursesScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
+              CircularProgressIndicator(color: Colors.white),
               SizedBox(height: 12),
-              Text('Memuat daftar mata kuliah...'),
+              Text(
+                'Memuat daftar mata kuliah...',
+                style: TextStyle(color: Colors.white),
+              ),
             ],
           ),
         );
@@ -100,110 +146,174 @@ class CoursesScreen extends StatelessWidget {
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  courseVm.errorMessage ?? 'Gagal memuat mata kuliah.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: courseVm.loadCourses,
-                  child: const Text('Coba Lagi'),
-                ),
-              ],
+            child: LiquidGlassContainer(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    courseVm.errorMessage ?? 'Gagal memuat mata kuliah.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: courseVm.loadCourses,
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
             ),
           ),
         );
       case ViewState.empty:
-        return const Center(
+        return Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.menu_book_outlined,
-                  size: 44,
-                  color: Color(0xFF4B5260),
-                ),
-                SizedBox(height: 12),
-                Text(
-                  'Belum ada mata kuliah.\nTambahkan mata kuliah untuk mulai mengelompokkan tugas.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15, color: Color(0xFF4B5260)),
-                ),
-              ],
+            padding: const EdgeInsets.all(24),
+            child: LiquidGlassContainer(
+              padding: const EdgeInsets.all(24),
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.menu_book_outlined,
+                    size: 44,
+                    color: Colors.white70,
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'Belum ada mata kuliah.\nTekan Tambah Matkul untuk mendaftarkan kelas yang diampu.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, color: Colors.white),
+                  ),
+                ],
+              ),
             ),
           ),
         );
       case ViewState.loaded:
+        if (isWide) {
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              mainAxisExtent: 124,
+            ),
+            itemCount: courseVm.courses.length,
+            itemBuilder: (context, index) => _buildCourseCard(
+              context,
+              courseVm.courses[index],
+              index,
+            ),
+          );
+        }
+
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           itemCount: courseVm.courses.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final course = courseVm.courses[index];
-            return Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E0D8)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          course.code,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F5C4D),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          course.name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1A1D23),
-                          ),
-                        ),
-                        if (course.lecturer.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            'Dosen: ${course.lecturer}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF4B5260),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Ubah mata kuliah',
-                    onPressed: () => _openCourseDialog(context, course: course),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                  IconButton(
-                    tooltip: 'Hapus mata kuliah',
-                    color: const Color(0xFFB91C1C),
-                    onPressed: () => _confirmDeleteCourse(context, course),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                ],
-              ),
-            );
-          },
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, index) => _buildCourseCard(
+            context,
+            courseVm.courses[index],
+            index,
+          ),
         );
     }
+  }
+
+  Widget _buildCourseCard(BuildContext context, Course course, int index) {
+    final classBadge = course.className.isNotEmpty
+        ? '${course.className} • ${course.sks} SKS'
+        : '${course.sks} SKS';
+
+    return StaggeredSlideFade(
+      index: index,
+      child: LiquidGlassContainer(
+        onTap: () => onEditCourse(course),
+        pressScale: 0.96,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        course.code,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF7DD3FC),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          classBadge,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    course.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      shadows: [Shadow(color: Colors.black45, blurRadius: 6)],
+                    ),
+                  ),
+                  if (course.lecturer.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Pengampu: ${course.lecturer}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Ubah mata kuliah',
+              color: Colors.white,
+              onPressed: () => onEditCourse(course),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+            IconButton(
+              tooltip: 'Hapus mata kuliah',
+              color: const Color(0xFFFCA5A5),
+              onPressed: () => _confirmDeleteCourse(context, course),
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -131,6 +131,10 @@ class TaskViewModel extends ChangeNotifier {
     required String description,
     required DateTime dueDate,
     required TaskStatus status,
+    TaskType taskType = TaskType.tugas,
+    int weightPercent = 10,
+    int gradedCount = 0,
+    int totalStudents = 30,
   }) async {
     final trimmedTitle = title.trim();
 
@@ -147,6 +151,10 @@ class TaskViewModel extends ChangeNotifier {
             description: description.trim(),
             dueDate: dueDate,
             status: status,
+            taskType: taskType,
+            weightPercent: weightPercent,
+            gradedCount: gradedCount,
+            totalStudents: totalStudents,
             createdAt: DateTime.now(),
           ),
         );
@@ -164,6 +172,10 @@ class TaskViewModel extends ChangeNotifier {
             description: description.trim(),
             dueDate: dueDate,
             status: status,
+            taskType: taskType,
+            weightPercent: weightPercent,
+            gradedCount: gradedCount,
+            totalStudents: totalStudents,
           ),
         );
 

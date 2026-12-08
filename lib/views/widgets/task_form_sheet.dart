@@ -5,6 +5,7 @@ import '../../models/course.dart';
 import '../../models/task_item.dart';
 import '../../utils/date_formatter.dart';
 import '../../viewmodels/task_viewmodel.dart';
+import 'liquid_glass.dart';
 
 class TaskFormSheet extends StatefulWidget {
   final List<Course> courses;
@@ -24,10 +25,14 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _descController;
+  late final TextEditingController _weightController;
+  late final TextEditingController _gradedController;
+  late final TextEditingController _totalStudentsController;
 
   late int _selectedCourseId;
   late DateTime _selectedDueDate;
   late TaskStatus _selectedStatus;
+  late TaskType _selectedType;
 
   bool _isSaving = false;
   String? _submitError;
@@ -40,22 +45,32 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
     final task = widget.initialTask;
     _titleController = TextEditingController(text: task?.title ?? '');
     _descController = TextEditingController(text: task?.description ?? '');
+    _weightController =
+        TextEditingController(text: '${task?.weightPercent ?? 15}');
+    _gradedController =
+        TextEditingController(text: '${task?.gradedCount ?? 0}');
+    _totalStudentsController =
+        TextEditingController(text: '${task?.totalStudents ?? 30}');
 
     _selectedCourseId = task?.courseId ?? widget.courses.first.id!;
     _selectedDueDate = task?.dueDate ??
-        DateTime.now().add(const Duration(days: 1)).copyWith(
+        DateTime.now().add(const Duration(days: 3)).copyWith(
               hour: 23,
               minute: 59,
               second: 0,
               millisecond: 0,
             );
-    _selectedStatus = task?.status ?? TaskStatus.todo;
+    _selectedStatus = task?.status ?? TaskStatus.pending;
+    _selectedType = task?.taskType ?? TaskType.tugas;
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _descController.dispose();
+    _weightController.dispose();
+    _gradedController.dispose();
+    _totalStudentsController.dispose();
     super.dispose();
   }
 
@@ -93,6 +108,12 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
       _submitError = null;
     });
 
+    final weight = int.tryParse(_weightController.text.trim()) ?? 10;
+    final totalStudents =
+        (int.tryParse(_totalStudentsController.text.trim()) ?? 30).clamp(1, 500);
+    final gradedCount =
+        (int.tryParse(_gradedController.text.trim()) ?? 0).clamp(0, totalStudents);
+
     final error = await context.read<TaskViewModel>().saveTask(
           id: widget.initialTask?.id,
           courseId: _selectedCourseId,
@@ -100,6 +121,10 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           description: _descController.text,
           dueDate: _selectedDueDate,
           status: _selectedStatus,
+          taskType: _selectedType,
+          weightPercent: weight.clamp(0, 100),
+          gradedCount: gradedCount,
+          totalStudents: totalStudents,
         );
 
     if (!mounted) return;
@@ -120,143 +145,228 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
+      padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
+      child: LiquidGlassContainer(
+        borderRadius: 24,
+        blurSigma: 14,
+        tintColor: const Color(0xCC141820),
+        padding: const EdgeInsets.all(20),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _isEditing
+                            ? 'Ubah Penugasan'
+                            : 'Tambah Penugasan Baru',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Tutup',
+                      color: Colors.white,
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(false),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (_submitError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0x66B91C1C),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                    ),
                     child: Text(
-                      _isEditing ? 'Ubah Tugas' : 'Tambah Tugas Baru',
+                      _submitError!,
                       style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A1D23),
+                        color: Colors.white,
+                        fontSize: 13,
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Tutup',
-                    onPressed: _isSaving
-                        ? null
-                        : () => Navigator.of(context).pop(false),
-                    icon: const Icon(Icons.close),
-                  ),
+                  const SizedBox(height: 12),
                 ],
-              ),
-              const SizedBox(height: 12),
-              if (_submitError != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFB91C1C)),
+                DropdownButtonFormField<int>(
+                  initialValue: _selectedCourseId,
+                  dropdownColor: const Color(0xFF181C23),
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
+                    labelText: 'Mata Kuliah *',
                   ),
-                  child: Text(
-                    _submitError!,
-                    style: const TextStyle(
-                      color: Color(0xFF991B1B),
-                      fontSize: 13,
+                  items: widget.courses
+                      .map(
+                        (c) => DropdownMenuItem<int>(
+                          value: c.id,
+                          child: Text(
+                            c.className.isNotEmpty
+                                ? '${c.code} - ${c.name} (${c.className})'
+                                : '${c.code} - ${c.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedCourseId = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _titleController,
+                  style: const TextStyle(color: Colors.white),
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Judul Penugasan *',
+                    hintText: 'Contoh: Proyek Akhir Aplikasi Offline',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Judul penugasan wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<TaskType>(
+                        initialValue: _selectedType,
+                        dropdownColor: const Color(0xFF181C23),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(labelText: 'Jenis'),
+                        items: TaskType.values
+                            .map(
+                              (t) => DropdownMenuItem<TaskType>(
+                                value: t,
+                                child: Text(t.label),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) setState(() => _selectedType = val);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _weightController,
+                        style: const TextStyle(color: Colors.white),
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Bobot (%)',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _gradedController,
+                        style: const TextStyle(color: Colors.white),
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Sudah Dinilai',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _totalStudentsController,
+                        style: const TextStyle(color: Colors.white),
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Total Mhs',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: _pickDueDate,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Deadline Pengumpulan *',
+                      suffixIcon: Icon(
+                        Icons.calendar_today_outlined,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    child: Text(
+                      formatDateTimeId(_selectedDueDate),
+                      style: const TextStyle(color: Colors.white),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
-              ],
-              DropdownButtonFormField<int>(
-                initialValue: _selectedCourseId,
-                decoration: const InputDecoration(
-                  labelText: 'Mata Kuliah *',
-                ),
-                items: widget.courses
-                    .map(
-                      (c) => DropdownMenuItem<int>(
-                        value: c.id,
-                        child: Text(
-                          '${c.code} - ${c.name}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _selectedCourseId = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _titleController,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Judul Tugas *',
-                  hintText: 'Contoh: Laporan Praktikum Modul 4',
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Judul tugas wajib diisi';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _descController,
-                maxLines: 3,
-                minLines: 2,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan',
-                  hintText: 'Detail tugas atau format pengumpulan (opsional)',
-                ),
-              ),
-              const SizedBox(height: 12),
-              InkWell(
-                onTap: _pickDueDate,
-                borderRadius: BorderRadius.circular(8),
-                child: InputDecorator(
+                DropdownButtonFormField<TaskStatus>(
+                  initialValue: _selectedStatus,
+                  dropdownColor: const Color(0xFF181C23),
+                  style: const TextStyle(color: Colors.white),
                   decoration: const InputDecoration(
-                    labelText: 'Tenggat Waktu *',
-                    suffixIcon: Icon(Icons.calendar_today_outlined),
+                    labelText: 'Status Penilaian',
                   ),
-                  child: Text(formatDateTimeId(_selectedDueDate)),
+                  items: TaskStatus.values
+                      .map(
+                        (status) => DropdownMenuItem<TaskStatus>(
+                          value: status,
+                          child: Text(status.label),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedStatus = value);
+                    }
+                  },
                 ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<TaskStatus>(
-                initialValue: _selectedStatus,
-                decoration: const InputDecoration(
-                  labelText: 'Status Tugas',
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _descController,
+                  style: const TextStyle(color: Colors.white),
+                  maxLines: 3,
+                  minLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan / Rubrik Singkat',
+                    hintText: 'Kriteria penilaian atau format pengumpulan',
+                  ),
                 ),
-                items: TaskStatus.values
-                    .map(
-                      (status) => DropdownMenuItem<TaskStatus>(
-                        value: status,
-                        child: Text(status.label),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _selectedStatus = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: _isSaving ? null : _submit,
-                  child: Text(_isSaving ? 'Menyimpan...' : 'Simpan Tugas'),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _isSaving ? null : _submit,
+                    child: Text(_isSaving ? 'Menyimpan...' : 'Simpan Tugas'),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

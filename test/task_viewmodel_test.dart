@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 // Sesuaikan 'tugas_kuliah_offline' dengan nama package di pubspec.yaml proyek tim
-import '../lib/models/task_item.dart';
+import 'package:tugas_kuliah_app/models/task_item.dart';
 
 void main() {
   group('Aturan Bisnis TaskItem.isOverdue()', () {
@@ -23,21 +23,18 @@ void main() {
       },
     );
 
-    test(
-      'mengembalikan false jika tenggat sudah lewat tetapi status sudah completed',
-      () {
-        final task = TaskItem(
-          id: 2,
-          courseId: 1,
-          title: 'ERD Database Tugas Kuliah',
-          dueDate: DateTime(2026, 12, 9, 23, 59), // Sudah lewat 1 hari
-          status: TaskStatus.completed,
-          createdAt: createdAt,
-        );
+    test('mengembalikan false jika tenggat sudah lewat tetapi status sudah completed', () {
+      final task = TaskItem(
+        id: 2,
+        courseId: 1,
+        title: 'ERD Database Tugas Kuliah',
+        dueDate: DateTime(2026, 12, 9, 23, 59), // Sudah lewat 1 hari
+        status: TaskStatus.completed,
+        createdAt: createdAt,
+      );
 
-        expect(task.isOverdue(referenceTime), isFalse);
-      },
-    );
+      expect(task.isOverdue(referenceTime), isFalse);
+    });
 
     test(
       'mengembalikan false jika tenggat masih di masa depan dan status pending',
@@ -46,7 +43,13 @@ void main() {
           id: 3,
           courseId: 1,
           title: 'Presentasi Demo Aplikasi Offline',
-          dueDate: DateTime(2026, 12, 12, 10, 0), // 2 hari setelah referenceTime
+          dueDate: DateTime(
+            2026,
+            12,
+            12,
+            10,
+            0,
+          ), // 2 hari setelah referenceTime
           status: TaskStatus.pending,
           createdAt: createdAt,
         );
