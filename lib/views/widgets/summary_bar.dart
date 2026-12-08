@@ -109,7 +109,8 @@ class _SlidingTabTrack extends StatelessWidget {
         return Stack(
           children: [
             AnimatedPositioned(
-              duration: const Duration(milliseconds: 250),
+              key: const ValueKey('sliding_pill'),
+              duration: const Duration(milliseconds: 320),
               curve: Curves.easeOutCubic,
               left: activeIndex * tabWidth,
               top: 0,
