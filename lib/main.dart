@@ -8,15 +8,17 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'repositories/portal_repository.dart';
 import 'repositories/study_repository.dart';
+import 'utils/theme_controller.dart';
 import 'viewmodels/course_viewmodel.dart';
 import 'viewmodels/portal_viewmodel.dart';
 import 'viewmodels/task_viewmodel.dart';
 import 'views/screens/home_shell.dart';
 
-final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(ThemeMode.dark);
+final ThemeController themeModeNotifier = ThemeController(ThemeMode.dark);
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await themeModeNotifier.loadSavedTheme();
 
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWebNoWebWorker;
