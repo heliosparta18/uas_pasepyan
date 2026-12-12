@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-// Sesuaikan 'tugas_kuliah_offline' dengan nama package di pubspec.yaml proyek tim
 import 'package:tugas_kuliah_app/models/task_item.dart';
 
 void main() {
