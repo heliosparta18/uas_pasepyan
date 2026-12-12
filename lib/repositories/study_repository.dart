@@ -49,9 +49,7 @@ class SqliteStudyRepository implements StudyRepository {
   SqliteStudyRepository({DatabaseHelper? dbHelper})
       : _dbHelper = dbHelper ?? DatabaseHelper.instance;
 
-  // ===========================================================================
-  // COURSES
-  // ===========================================================================
+  // Courses
 
   @override
   Future<List<Course>> getAllCourses() {
@@ -93,9 +91,7 @@ class SqliteStudyRepository implements StudyRepository {
     return _dbHelper.countTasksByCourse(courseId);
   }
 
-  // ===========================================================================
-  // TASKS
-  // ===========================================================================
+  // Tasks
 
   @override
   Future<List<TaskItem>> getAllTasks() {

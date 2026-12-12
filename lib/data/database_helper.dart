@@ -438,9 +438,7 @@ class DatabaseHelper {
     await _createPortalTables(db);
   }
 
-  // ===========================================================================
-  // CRUD COURSES (DATA INDUK)
-  // ===========================================================================
+  // CRUD Courses
 
   Future<int> insertCourse(Course course) async {
     final db = await database;
@@ -492,9 +490,7 @@ class DatabaseHelper {
     );
   }
 
-  // ===========================================================================
-  // CRUD TASKS & RELASI (DATA UTAMA)
-  // ===========================================================================
+  // CRUD Tasks & Relasi
 
   Future<int> insertTask(TaskItem task) async {
     final db = await database;
@@ -624,9 +620,7 @@ class DatabaseHelper {
     return rows.map((row) => TaskItem.fromMap(row)).toList();
   }
 
-  // ===========================================================================
-  // MAHASISWA, NILAI, BAP, PRESENSI, PENGUMUMAN & MATERI
-  // ===========================================================================
+  // Mahasiswa, Nilai, BAP, Presensi, Pengumuman & Materi
 
   Future<List<Mahasiswa>> getStudentsByCourse(int courseId) async {
     final db = await database;
