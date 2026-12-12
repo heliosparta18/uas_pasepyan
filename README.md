@@ -6,87 +6,87 @@
 ![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android-2E7D32)
 ![Release](https://img.shields.io/badge/Release-v1.0.0-1565C0)
 
-**Academic & Lecturer Administration Platform (Offline-First)**
+**Platform Administrasi Akademik & Portal Dosen (Offline-First)**
 
-POEDCO (Poliwangi Education Company) is a cross-platform Flutter web and mobile application built for university lecturer and academic workflow administration. It streamlines course and class management, assignment and deadline tracking, weighted student gradebook evaluation, and Berita Acara Perkuliahan (BAP) session documentation using a layered MVVM architecture with offline-first SQLite persistence.
+POEDCO (Poliwangi Education Company) adalah aplikasi lintas platform (Web dan Android) berbasis Flutter untuk mendukung alur kerja administrasi dosen dan perkuliahan. Aplikasi ini mengelola data mata kuliah dan kelas, pemantauan tugas serta tenggat waktu, rekapitulasi penilaian mahasiswa berbobot otomatis, hingga pencatatan Berita Acara Perkuliahan (BAP) dengan arsitektur MVVM berlapis dan penyimpanan SQLite offline-first.
 
 ---
 
-## Interface & Brand Showcase
+## Tampilan Antarmuka & Identitas Merek
 
-### Desktop Web View
+### Tampilan Desktop Web
 <img src="assets/screenshots/desktop_preview.png" alt="Desktop Preview" width="100%" />
 
-*Widescreen lecturer portal displaying the workload summary header, nearest deadline highlight, sliding filter tabs, elevated course dropdown, and two-column responsive assignment grid.*
+*Tampilan portal dosen layar lebar yang menampilkan ringkasan beban kerja, pengingat tenggat terdekat, tab filter geser, dropdown mata kuliah elevated, serta grid tugas responsif dua kolom.*
 
-### Responsive Mobile View
+### Tampilan Responsif Mobile
 <img src="assets/screenshots/responsive_preview.png" alt="Responsive Preview" width="360" />
 
-*Adaptive mobile viewport featuring single-column course cards, schedule badges, and a thumb-friendly floating bottom navigation bar.*
+*Tampilan mobile adaptif dengan kartu mata kuliah satu kolom, badge jadwal perkuliahan, dan navigasi bawah mengambang yang ramah dioperasikan dengan satu tangan.*
 
-### Official Brand Logo
+### Logo Resmi
 <img src="assets/images/logo_poedco.png" alt="POEDCO Logo" width="160" />
 
-*Official POEDCO emblem representing Poliwangi Education Company across the web favicon, Android launcher icon, and welcome splash screen.*
+*Logo resmi POEDCO (Poliwangi Education Company) yang digunakan pada favicon web, ikon peluncur Android, serta layar splash selamat datang.*
 
 ---
 
-## Key Features
+## Fitur Utama
 
-- **Course & Curriculum Management:** Full CRUD for courses (`kodeMk`, `namaMk`, `kelas`, `sks`, `semester`, schedule, room, and RPS summary) with relational foreign-key protection (`CourseHasTasksException`) preventing deletion of courses with active assignments.
-- **Assignment & Task Lifecycle Tracking:** Create, edit, filter, search, and swipe-manage tasks (`Tugas Mandiri`, `Tugas Kelompok / PBL`, `Kuis`, `Praktikum`, `UTS`, `UAS`), track `Berjalan`, `Tenggat Lewat`, and `Selesai Dinilai` statuses, and monitor per-course evaluation weight totals.
-- **Academic Grading & Evaluation System:** Manage per-course student rosters (single entry or bulk paste), record scores and submission statuses, compute weighted final grades (`Nilai Akhir`) and letter grades (`A` to `E`), view class analytics, and copy formatted gradebook CSV reports.
-- **Berita Acara Perkuliahan (BAP) & Attendance:** Log meetings `1-16` (`Luring` / `Daring`), record per-session student attendance (`Hadir`, `Izin`, `Sakit`, `Alpa`) with a one-tap mark-all-present shortcut, track attendance percentages, and flag students below `75%`.
-- **UI/UX Motion & Onboarding Experience:** Welcome splash screen (`POEDCO — Poliwangi Education Company`), subtle pointer parallax background, smooth Light/Dark theme transitions persisted via `SharedPreferences`, sliding filter pill tabs, and elevated modal/dropdown surfaces.
-- **Offline Persistence & Template Seed Data:** Local SQLite storage across Web, Desktop, and Android with automatic TRPL sample data initialization and one-tap form templates.
+- **Manajemen Mata Kuliah & Kurikulum:** CRUD lengkap untuk mata kuliah (`kodeMk`, `namaMk`, `kelas`, `sks`, `semester`, jadwal hari/jam, ruang/lab, dan ringkasan RPS) dengan proteksi relasi foreign key (`CourseHasTasksException`) agar mata kuliah yang masih memiliki tugas tidak terhapus secara tidak sengaja.
+- **Pelacakan Tugas & Siklus Evaluasi:** Tambah, ubah, cari, filter, dan aksi geser cepat untuk penugasan (`Tugas Mandiri`, `Tugas Kelompok / PBL`, `Kuis`, `Praktikum`, `UTS`, `UAS`), lengkap dengan status `Berjalan`, `Tenggat Lewat`, `Selesai Dinilai`, serta indikator total bobot evaluasi per mata kuliah.
+- **Sistem Penilaian & Rekap Akademik:** Pengelolaan daftar mahasiswa per kelas (input satuan atau tempel massal), pencatatan skor dan status pengumpulan, perhitungan otomatis Nilai Akhir berbobot dan Huruf Mutu (`A` hingga `E`), analitik kelas, serta ekspor salin rekap CSV ke clipboard.
+- **Berita Acara Perkuliahan (BAP) & Presensi:** Pencatatan pertemuan ke-1 sampai 16 (`Luring` / `Daring`), daftar hadir mahasiswa (`Hadir`, `Izin`, `Sakit`, `Alpa`) dengan pintasan tandai semua hadir, serta deteksi persentase kehadiran di bawah `75%`.
+- **Pengalaman Visual & Animasi Antarmuka:** Layar splash selamat datang (`POEDCO - Poliwangi Education Company`), efek parallax halus pada latar belakang, transisi tema Terang/Gelap yang tersimpan di `SharedPreferences`, tab filter geser, serta modal dan dropdown elevated kontras tinggi.
+- **Penyimpanan Offline & Data Template:** Basis data SQLite lokal untuk Web, Desktop, dan Android dengan inisialisasi otomatis data contoh program studi TRPL serta chip pengisian cepat pada formulir.
 
 ---
 
-## Tech Stack & Quick Start
+## Teknologi & Panduan Memulai
 
-| Layer | Technology / Package (`pubspec.yaml`) |
+| Lapisan | Teknologi / Paket (`pubspec.yaml`) |
 |---|---|
-| Frontend Framework | `flutter`, `cupertino_icons` (`^1.0.8`) |
-| State & Architecture | `provider` (`^6.1.5+1`) with layered MVVM |
-| Local Relational Database | `sqflite` (`^2.4.6`), `path` (`^1.9.1`) |
-| Cross-Platform SQLite | `sqflite_common_ffi` (`^2.4.7`), `sqflite_common_ffi_web` (`^1.3.2`) |
-| Key-Value Preferences | `shared_preferences` (`^2.3.2`) |
-| Testing & Linting | `flutter_test`, `flutter_lints` (`^6.0.0`) |
+| Framework Antarmuka | `flutter`, `cupertino_icons` (`^1.0.8`) |
+| State & Arsitektur | `provider` (`^6.1.5+1`) dengan pola MVVM berlapis |
+| Database Relasional Lokal | `sqflite` (`^2.4.6`), `path` (`^1.9.1`) |
+| SQLite Lintas Platform | `sqflite_common_ffi` (`^2.4.7`), `sqflite_common_ffi_web` (`^1.3.2`) |
+| Penyimpanan Preferensi | `shared_preferences` (`^2.3.2`) |
+| Pengujian & Analisis | `flutter_test`, `flutter_lints` (`^6.0.0`) |
 
-### Download Android APK
+### Unduh APK Android
 
-Pre-built Android installer (`POEDCO.apk`) is available on GitHub Releases:  
-[Download POEDCO v1.0.0](https://github.com/heliosparta18/uas_pasepyan/releases/tag/v1.0.0)
+Installer Android (`POEDCO.apk`) tersedia langsung di halaman GitHub Releases:  
+[Unduh POEDCO v1.0.0](https://github.com/heliosparta18/uas_pasepyan/releases/tag/v1.0.0)
 
-### Local Development & Production Build
+### Menjalankan Secara Lokal & Build Produksi
 
 ```bash
-# Clone repository
+# Clone repositori
 git clone https://github.com/heliosparta18/uas_pasepyan.git
 cd uas_pasepyan
 
-# Install dependencies
+# Pasang dependensi
 flutter pub get
 
-# Run automated tests
+# Jalankan tes otomatis
 flutter test
 
-# Run locally (Web / Android)
+# Jalankan aplikasi (Web / Android)
 flutter run -d chrome
 flutter run
 
-# Production builds
+# Build rilis produksi
 flutter build web --release
 flutter build apk --release
 ```
 
 ---
 
-## Contributors
+## Kontributor
 
-| Contributor | Primary Engineering Scope |
+| Kontributor | Fokus Pengembangan |
 |---|---|
-| **Daffa** (`heliosparta18`) | UI/UX architecture, Liquid Glass components, responsive layout, Dosen portal screens, splash & motion |
-| **Ira Agustin** (`ira agustin`) | SQLite schema, `DatabaseHelper` queries & relational integrity, `StudyRepository`, business-rule unit tests |
-| **Titah** (`titahwahyudianlestari-star`) | `TaskViewModel` state management, filter/summary logic, and state unit tests |
-| **Endra** (`Lemmy`) | Offline `ThemeController` (`SharedPreferences`), `CourseViewModel` & widget tests |
+| **Daffa** (`heliosparta18`) | Arsitektur UI/UX, komponen Liquid Glass, tata letak responsif, layar portal dosen, splash & animasi |
+| **Ira Agustin** (`ira agustin`) | Skema SQLite, query `DatabaseHelper` & integritas relasi, `StudyRepository`, unit test aturan bisnis |
+| **Titah** (`titahwahyudianlestari-star`) | State management `TaskViewModel`, logika filter/ringkasan, dan unit test perubahan state |
+| **Endra** (`Lemmy`) | Persistensi tema offline `ThemeController` (`SharedPreferences`), `CourseViewModel` & widget test |
