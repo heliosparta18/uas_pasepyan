@@ -12,7 +12,7 @@ import 'utils/theme_controller.dart';
 import 'viewmodels/course_viewmodel.dart';
 import 'viewmodels/portal_viewmodel.dart';
 import 'viewmodels/task_viewmodel.dart';
-import 'views/screens/home_shell.dart';
+import 'views/screens/splash_screen.dart';
 
 final ThemeController themeModeNotifier = ThemeController(ThemeMode.dark);
 
@@ -115,7 +115,7 @@ class TugasKuliahApp extends StatelessWidget {
       builder: (context, mode, _) {
         final activeTheme = mode == ThemeMode.dark ? darkTheme : lightTheme;
         return MaterialApp(
-          title: 'Pengelola Tugas Kuliah',
+          title: 'Poliwangi Education Company',
           debugShowCheckedModeBanner: false,
           theme: lightTheme,
           darkTheme: darkTheme,
@@ -128,7 +128,7 @@ class TugasKuliahApp extends StatelessWidget {
               child: child ?? const SizedBox.shrink(),
             );
           },
-          home: const HomeShell(),
+          home: const SplashScreen(),
         );
       },
     );
