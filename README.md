@@ -86,7 +86,7 @@ flutter build apk --release
 
 | Kontributor | Fokus Pengembangan |
 |---|---|
-| **Daffa** (`heliosparta18`) | Arsitektur UI/UX, komponen Liquid Glass, tata letak responsif, layar portal dosen, splash & animasi |
-| **Ira Agustin** (`ira agustin`) | Skema SQLite, query `DatabaseHelper` & integritas relasi, `StudyRepository`, unit test aturan bisnis |
-| **Titah** (`titahwahyudianlestari-star`) | State management `TaskViewModel`, logika filter/ringkasan, dan unit test perubahan state |
-| **Endra** (`Lemmy`) | Persistensi tema offline `ThemeController` (`SharedPreferences`), `CourseViewModel` & widget test |
+| **Daffa** (`heliosparta18` / `Daffa`, 14 commit) | Inisialisasi proyek & manajemen repositori; seluruh arsitektur UI/UX Liquid Glass, efek parallax & animasi transisi; branding & splash welcome **POEDCO**; pengembangan Portal Dosen (Detail Mata Kuliah, Mahasiswa & Nilai berbobot otomatis + ekspor CSV, Presensi & BAP pertemuan 1-16, Pengumuman & Materi); migrasi SQLite v3 & auto-seed data TRPL; setup SQLite lintas platform (Web, Desktop, Android) serta rilis APK |
+| **Ira Agustin** (`ira agustin`, 4 commit) | Skema awal SQLite, query `DatabaseHelper` & integritas relasi FK, `StudyRepository`, serta unit test aturan bisnis `isOverdue` |
+| **Titah** (`titahwahyudianlestari-star`, 2 commit) | State management `TaskViewModel`, logika filter/ringkasan, diagram alur data, dan unit test perubahan state |
+| **Endra** (`Lemmy`, 2 commit) | Persistensi tema offline `ThemeController` (`SharedPreferences`), integrasi `CourseViewModel`, serta widget test UI |
