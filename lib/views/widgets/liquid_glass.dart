@@ -44,7 +44,7 @@ class _LiquidGlassBackgroundState extends State<LiquidGlassBackground> {
                 RepaintBoundary(
                   child: TweenAnimationBuilder<Offset>(
                     tween: Tween<Offset>(end: _parallaxOffset),
-                    duration: const Duration(milliseconds: 220),
+                    duration: const Duration(milliseconds: 340),
                     curve: Curves.easeOutCubic,
                     builder: (_, offset, image) {
                       return Transform.translate(
@@ -229,7 +229,7 @@ class GlassThemeToggle extends StatelessWidget {
   }
 }
 
-class PulseGlassFab extends StatefulWidget {
+class PulseGlassFab extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback onTap;
@@ -242,49 +242,21 @@ class PulseGlassFab extends StatefulWidget {
   });
 
   @override
-  State<PulseGlassFab> createState() => _PulseGlassFabState();
-}
-
-class _PulseGlassFabState extends State<PulseGlassFab>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final scale = 1.0 + (_controller.value * 0.025);
-        return Transform.scale(scale: scale, child: child);
-      },
+    return RepaintBoundary(
       child: LiquidGlassContainer(
         borderRadius: 24,
         tintColor: const Color(0x660284C7),
         borderColor: Colors.white.withValues(alpha: 0.55),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-        onTap: widget.onTap,
+        onTap: onTap,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(widget.icon, color: Colors.white, size: 20),
+            Icon(icon, color: Colors.white, size: 20),
             const SizedBox(width: 8),
             Text(
-              widget.label,
+              widgetLabel(label),
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
@@ -296,6 +268,8 @@ class _PulseGlassFabState extends State<PulseGlassFab>
       ),
     );
   }
+
+  static String widgetLabel(String value) => value;
 }
 
 class SlideGlassPageRoute<T> extends PageRouteBuilder<T> {
@@ -338,29 +312,54 @@ class StaggeredSlideFade extends StatefulWidget {
   State<StaggeredSlideFade> createState() => _StaggeredSlideFadeState();
 }
 
-class _StaggeredSlideFadeState extends State<StaggeredSlideFade> {
-  bool _visible = false;
+class _StaggeredSlideFadeState extends State<StaggeredSlideFade>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _slide;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
-    final delayMs = (widget.index.clamp(0, 6)) * 45;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    _opacity = curved;
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.05),
+      end: Offset.zero,
+    ).animate(curved);
+
+    final delayMs = (widget.index.clamp(0, 6)) * 40;
     Future.delayed(Duration(milliseconds: delayMs), () {
-      if (mounted) setState(() => _visible = true);
+      if (mounted && !_started) {
+        _started = true;
+        _controller.forward();
+      }
     });
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return AnimatedSlide(
-      offset: _visible ? Offset.zero : const Offset(0, 0.08),
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutQuart,
-      child: AnimatedOpacity(
-        opacity: _visible ? 1.0 : 0.0,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutQuart,
-        child: widget.child,
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: _opacity,
+        child: SlideTransition(
+          position: _slide,
+          child: widget.child,
+        ),
       ),
     );
   }
