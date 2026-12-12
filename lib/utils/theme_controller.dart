@@ -7,12 +7,16 @@ class ThemeController extends ValueNotifier<ThemeMode> {
   ThemeController([super.initialMode = ThemeMode.dark]);
 
   Future<void> loadSavedTheme() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_themeKey);
-    if (saved == ThemeMode.light.name) {
-      super.value = ThemeMode.light;
-    } else if (saved == ThemeMode.dark.name) {
-      super.value = ThemeMode.dark;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_themeKey);
+      if (saved == ThemeMode.light.name) {
+        super.value = ThemeMode.light;
+      } else if (saved == ThemeMode.dark.name) {
+        super.value = ThemeMode.dark;
+      }
+    } catch (_) {
+      // Fallback ke tema default jika penyimpanan lokal belum siap.
     }
   }
 

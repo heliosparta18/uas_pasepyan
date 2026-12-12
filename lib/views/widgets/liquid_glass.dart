@@ -2,31 +2,78 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-class LiquidGlassBackground extends StatelessWidget {
+class LiquidGlassBackground extends StatefulWidget {
   final Widget child;
 
   const LiquidGlassBackground({super.key, required this.child});
 
   @override
+  State<LiquidGlassBackground> createState() => _LiquidGlassBackgroundState();
+}
+
+class _LiquidGlassBackgroundState extends State<LiquidGlassBackground> {
+  static const double _maxShift = 12.0;
+  Offset _parallaxOffset = Offset.zero;
+
+  void _updateParallax(Offset localPosition, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    final nx = ((localPosition.dx / size.width) - 0.5) * 2.0;
+    final ny = ((localPosition.dy / size.height) - 0.5) * 2.0;
+    final next = Offset(
+      (-nx.clamp(-1.0, 1.0)) * _maxShift,
+      (-ny.clamp(-1.0, 1.0)) * _maxShift,
+    );
+    if ((next - _parallaxOffset).distance < 0.6) return;
+    setState(() => _parallaxOffset = next);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.asset(
-          'assets/images/bg_poliwangi.png',
-          fit: BoxFit.cover,
-        ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeInOutCubic,
-          color: isDark
-              ? Colors.black.withValues(alpha: 0.52)
-              : Colors.black.withValues(alpha: 0.16),
-        ),
-        child,
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        return MouseRegion(
+          onHover: (event) => _updateParallax(event.localPosition, size),
+          onExit: (_) => setState(() => _parallaxOffset = Offset.zero),
+          child: ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: TweenAnimationBuilder<Offset>(
+                    tween: Tween<Offset>(end: _parallaxOffset),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, offset, image) {
+                      return Transform.translate(
+                        offset: offset,
+                        child: Transform.scale(
+                          scale: 1.04,
+                          child: image,
+                        ),
+                      );
+                    },
+                    child: Image.asset(
+                      'assets/images/bg_poliwangi.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeInOutCubic,
+                  color: isDark
+                      ? Colors.black.withValues(alpha: 0.52)
+                      : Colors.black.withValues(alpha: 0.16),
+                ),
+                widget.child,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

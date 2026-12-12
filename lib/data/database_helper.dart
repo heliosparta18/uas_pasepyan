@@ -13,6 +13,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static Database? _database;
+  static Future<Database>? _initFuture;
 
   static const String _databaseName = 'tugas_kuliah_offline.db';
   static const int _databaseVersion = 3;
@@ -26,11 +27,21 @@ class DatabaseHelper {
   static const String tableAnnouncements = 'announcements';
   static const String tableMaterials = 'materials';
 
-  Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDatabase();
-    await seedDemoDataIfEmpty(_database!);
-    return _database!;
+  Future<Database> get database {
+    if (_database != null) return Future.value(_database!);
+    return _initFuture ??= _openAndSeed();
+  }
+
+  Future<Database> _openAndSeed() async {
+    try {
+      final db = await _initDatabase();
+      await seedDemoDataIfEmpty(db);
+      _database = db;
+      return db;
+    } catch (e) {
+      _initFuture = null;
+      rethrow;
+    }
   }
 
   Future<void> seedDemoDataIfEmpty([Database? targetDb]) async {
