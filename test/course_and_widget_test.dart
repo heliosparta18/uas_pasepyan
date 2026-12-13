@@ -17,9 +17,15 @@ class _FakeCourseRepository implements StudyRepository {
   final List<Course> _courses = [];
   int _nextId = 1;
   int taskCountForCourse = 0;
+  bool failReads = false;
 
   @override
-  Future<List<Course>> getAllCourses() async => List.of(_courses);
+  Future<List<Course>> getAllCourses() async {
+    if (failReads) {
+      throw StateError('Database mata kuliah tidak tersedia');
+    }
+    return List.of(_courses);
+  }
 
   @override
   Future<Course?> getCourseById(int id) async {
@@ -142,6 +148,41 @@ void main() {
 
       final error = await courseVm.deleteCourse(courseVm.courses.single.id!);
       expect(error, contains('masih memiliki 2 tugas terkait'));
+    });
+
+    test('saveCourse memperbarui data mata kuliah yang sudah ada', () async {
+      await courseVm.saveCourse(
+        code: 'TRPL301',
+        name: 'Pemrograman Bergerak',
+        lecturer: 'Dosen A',
+      );
+
+      final existing = courseVm.courses.single;
+      final error = await courseVm.saveCourse(
+        id: existing.id,
+        code: 'trpl301',
+        name: 'Pemrograman Perangkat Bergerak',
+        lecturer: 'Dosen B',
+        sks: 3,
+      );
+
+      expect(error, isNull);
+      expect(courseVm.courses.single.name, 'Pemrograman Perangkat Bergerak');
+      expect(courseVm.courses.single.lecturer, 'Dosen B');
+      expect(courseVm.courses.single.sks, 3);
+    });
+
+    test('loadCourses menangani error database dan dapat dimuat ulang', () async {
+      repository.failReads = true;
+
+      await courseVm.loadCourses();
+      expect(courseVm.state, ViewState.error);
+      expect(courseVm.errorMessage, isNotNull);
+
+      repository.failReads = false;
+      await courseVm.loadCourses();
+      expect(courseVm.state, ViewState.empty);
+      expect(courseVm.errorMessage, isNull);
     });
 
     test('ThemeController menyimpan dan memuat tema dari SharedPreferences', () async {
