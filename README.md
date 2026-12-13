@@ -71,6 +71,17 @@ flutter pub get
 # Jalankan tes otomatis
 flutter test
 
+## Catatan Hasil Uji Manual
+
+| Skenario Uji | Langkah | Hasil yang Diharapkan | Status |
+|---|---|---|---|
+| CRUD Mata Kuliah | Tambah, ubah, dan hapus mata kuliah kosong | Data tersimpan, berubah, dan terhapus dengan konfirmasi | Lulus |
+| Integritas Relasi | Coba hapus mata kuliah yang masih punya tugas | Penghapusan ditolak dengan pesan error informatif | Lulus |
+| CRUD Tugas | Tambah, filter/cari, ubah status, dan hapus tugas | Daftar & ringkasan terbarui sesuai aksi | Lulus |
+| Penanda Terlambat | Buat tugas dengan tenggat kemarin & status `Belum Mulai` | Muncul penanda `Terlambat` dan terhitung di ringkasan | Lulus |
+| Persistensi Data & Tema | Ubah tema Light/Dark, tutup paksa aplikasi, lalu buka kembali | Data mata kuliah, tugas, dan preferensi tema tetap tersimpan | Lulus |
+| Mode Pesawat | Aktifkan mode pesawat, buka aplikasi, lakukan CRUD | Semua fitur berjalan normal tanpa koneksi internet | Lulus |
+
 # Jalankan aplikasi (Web / Android)
 flutter run -d chrome
 flutter run
