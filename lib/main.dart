@@ -6,9 +6,11 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'repositories/auth_repository.dart';
 import 'repositories/portal_repository.dart';
 import 'repositories/study_repository.dart';
 import 'utils/theme_controller.dart';
+import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/course_viewmodel.dart';
 import 'viewmodels/portal_viewmodel.dart';
 import 'viewmodels/task_viewmodel.dart';
@@ -29,10 +31,14 @@ Future<void> main() async {
 
   final repository = SqliteStudyRepository();
   final portalRepository = PortalRepository();
+  final authRepository = SqliteAuthRepository();
 
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(
+          create: (_) => AuthViewModel(authRepository)..restoreSession(),
+        ),
         ChangeNotifierProvider(
           create: (_) => CourseViewModel(repository)..loadCourses(),
         ),
