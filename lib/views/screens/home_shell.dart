@@ -3,12 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../models/course.dart';
 import '../../models/task_item.dart';
+import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/course_viewmodel.dart';
 import '../../viewmodels/task_viewmodel.dart';
 import '../widgets/course_form_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/task_form_sheet.dart';
 import 'courses_screen.dart';
+import 'login_screen.dart';
 import 'portal_hub_screen.dart';
 import 'tasks_screen.dart';
 
@@ -86,8 +88,36 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  Future<void> _confirmLogout() async {
+    final user = context.read<AuthViewModel>().currentUser;
+    await showLiquidGlassAlert(
+      context,
+      title: 'Keluar dari Akun?',
+      message:
+          'Anda masuk sebagai ${user?.name ?? 'Pengguna'} (${user?.role ?? '-'}). Data tetap tersimpan offline.',
+      dismissLabel: 'Batal',
+      actionLabel: 'Keluar',
+      onAction: () => context.read<AuthViewModel>().logout(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final authVm = context.watch<AuthViewModel>();
+    if (authVm.isInitializing) {
+      return const LiquidGlassBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(
+            child: CircularProgressIndicator(color: Colors.white),
+          ),
+        ),
+      );
+    }
+    if (!authVm.isAuthenticated) {
+      return const LoginScreen();
+    }
+
     final courses = context.watch<CourseViewModel>().courses;
 
     return LiquidGlassBackground(
@@ -140,36 +170,52 @@ class _HomeShellState extends State<HomeShell> {
                       top: false,
                       child: Row(
                         children: [
-                          LiquidGlassContainer(
-                            borderRadius: 24,
-                            padding: const EdgeInsets.all(4),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _NavPillItem(
-                                  icon: Icons.assignment_outlined,
-                                  label: 'Tugas',
-                                  selected: _activeIndex == 0,
-                                  onTap: () => _switchTab(0),
+                          Flexible(
+                            child: LiquidGlassContainer(
+                              borderRadius: 24,
+                              padding: const EdgeInsets.all(4),
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _NavPillItem(
+                                      icon: Icons.assignment_outlined,
+                                      label: 'Tugas',
+                                      selected: _activeIndex == 0,
+                                      onTap: () => _switchTab(0),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    _NavPillItem(
+                                      icon: Icons.menu_book_outlined,
+                                      label: 'Mata Kuliah',
+                                      selected: _activeIndex == 1,
+                                      onTap: () => _switchTab(1),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    _NavPillItem(
+                                      icon: Icons.grading_outlined,
+                                      label: 'Nilai & BAP',
+                                      selected: _activeIndex == 2,
+                                      onTap: () => _switchTab(2),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 4),
-                                _NavPillItem(
-                                  icon: Icons.menu_book_outlined,
-                                  label: 'Mata Kuliah',
-                                  selected: _activeIndex == 1,
-                                  onTap: () => _switchTab(1),
-                                ),
-                                const SizedBox(width: 4),
-                                _NavPillItem(
-                                  icon: Icons.grading_outlined,
-                                  label: 'Nilai & BAP',
-                                  selected: _activeIndex == 2,
-                                  onTap: () => _switchTab(2),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 6),
+                          LiquidGlassContainer(
+                            borderRadius: 20,
+                            padding: const EdgeInsets.all(10),
+                            onTap: _confirmLogout,
+                            child: const Icon(
+                              Icons.logout_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
                           if (_activeIndex != 2)
                             PulseGlassFab(
                               label: _activeIndex == 0
