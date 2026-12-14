@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../models/app_user.dart';
 import '../models/bap_meeting.dart';
 import '../models/course.dart';
 import '../models/course_material.dart';
@@ -16,8 +19,9 @@ class DatabaseHelper {
   static Future<Database>? _initFuture;
 
   static const String _databaseName = 'tugas_kuliah_offline.db';
-  static const int _databaseVersion = 3;
+  static const int _databaseVersion = 4;
 
+  static const String tableUsers = 'users';
   static const String tableCourses = 'courses';
   static const String tableTasks = 'tasks';
   static const String tableStudents = 'students';
@@ -36,6 +40,7 @@ class DatabaseHelper {
     try {
       final db = await _initDatabase();
       await seedDemoDataIfEmpty(db);
+      await seedDemoUsersIfEmpty(db);
       _database = db;
       return db;
     } catch (e) {
@@ -394,6 +399,10 @@ class DatabaseHelper {
 
       await _createPortalTables(db);
     }
+
+    if (oldVersion < 4) {
+      await _createUsersTable(db);
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -436,6 +445,7 @@ class DatabaseHelper {
       'CREATE INDEX IF NOT EXISTS idx_tasks_course_id ON $tableTasks(course_id)',
     );
     await _createPortalTables(db);
+    await _createUsersTable(db);
   }
 
   // CRUD Courses
@@ -764,5 +774,81 @@ class DatabaseHelper {
   Future<int> deleteMaterial(int id) async {
     final db = await database;
     return db.delete(tableMaterials, where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Users & Autentikasi Offline
+
+  Future<void> _createUsersTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableUsers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'Mahasiswa',
+        is_verified INTEGER NOT NULL DEFAULT 0,
+        verification_code TEXT NOT NULL DEFAULT '',
+        auth_provider TEXT NOT NULL DEFAULT 'local',
+        created_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  static String hashPassword(String raw) =>
+      base64Encode(utf8.encode('poliwangi_salt:$raw'));
+
+  Future<void> seedDemoUsersIfEmpty([Database? targetDb]) async {
+    final db = targetDb ?? await database;
+    final count = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM $tableUsers'),
+        ) ??
+        0;
+    if (count > 0) return;
+
+    await db.insert(
+      tableUsers,
+      AppUser(
+        name: 'Dosen Pengampu TRPL',
+        email: 'dosen.trpl@poliwangi.ac.id',
+        passwordHash: hashPassword('Dosen123!'),
+        role: 'Dosen Pengampu',
+        isVerified: true,
+        verificationCode: '000000',
+        authProvider: 'demo_dosen',
+        createdAt: DateTime.now(),
+      ).toMap(),
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
+  Future<AppUser?> getUserByEmail(String email) async {
+    final db = await database;
+    final maps = await db.query(
+      tableUsers,
+      where: 'email = ?',
+      whereArgs: [email.trim().toLowerCase()],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return AppUser.fromMap(maps.first);
+  }
+
+  Future<int> insertUser(AppUser user) async {
+    final db = await database;
+    return db.insert(
+      tableUsers,
+      user.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.abort,
+    );
+  }
+
+  Future<int> updateUser(AppUser user) async {
+    final db = await database;
+    return db.update(
+      tableUsers,
+      user.toMap(),
+      where: 'id = ?',
+      whereArgs: [user.id],
+    );
   }
 }
